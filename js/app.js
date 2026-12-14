@@ -2,6 +2,7 @@
 // (supabase/migrations); this file only shows them.
 import { fileText } from './read.mjs';
 import { fieldsFrom } from './fields.mjs';
+import * as auth from './auth.mjs';
 
 const SUPABASE_URL = 'https://sdhwpzwbwtpkrfrcqxlw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__KZfPSQoMoen5PtPF1pRxQ_hg2LbzFF';
@@ -18,7 +19,8 @@ const EXAMPLES = {
   pod: (r) => `Load: ${r}\nSigned by: J. Sample`,
   invoice: (r) => `Load: ${r}\nAmount: $1,850.00`,
 };
-let session, board, current;
+let session, board, current, team;
+auth.setup(SUPABASE_URL, SUPABASE_KEY);
 
 const store = {
   get() { try { return localStorage.getItem('hy_session'); } catch { return null; } },
@@ -26,9 +28,10 @@ const store = {
 };
 
 async function rpc(fn, args = {}) {
+  const token = await auth.token();
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
-    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
     body: JSON.stringify(args),
   });
   const data = await res.json().catch(() => null);
@@ -53,18 +56,42 @@ async function run(work) {
 }
 
 async function start(fresh) {
-  session = fresh ? null : store.get();
-  if (session) {
-    try { board = await rpc('hy_get_board', { p_session: session }); }
-    catch (e) { if (!/Unknown demo session/.test(e.message)) throw e; session = null; }
+  team = null;
+  if (auth.signedIn()) {
+    team = await rpc('hy_my_workspace');
+    if (!team) {
+      await auth.signOut();
+      $('message').textContent = 'That account is not on a team yet. Showing the demo.';
+    }
   }
-  if (!session) {
-    session = await rpc('hy_start_demo');
-    store.set(session);
+  if (team) {
+    session = team.session;
     board = await rpc('hy_get_board', { p_session: session });
-    current = null;
+  } else {
+    session = fresh ? null : store.get();
+    if (session) {
+      try { board = await rpc('hy_get_board', { p_session: session }); }
+      catch (e) { if (!/Unknown demo session/.test(e.message)) throw e; session = null; }
+    }
+    if (!session) {
+      session = await rpc('hy_start_demo');
+      store.set(session);
+      board = await rpc('hy_get_board', { p_session: session });
+      current = null;
+    }
   }
+  account();
   render();
+}
+
+// What differs between the public demo and a signed-in team.
+function account() {
+  $('mode').textContent = team ? team.team : 'Demo · made-up data';
+  $('sign-in-open').hidden = Boolean(team);
+  $('sign-out').hidden = !team;
+  $('reset').hidden = Boolean(team);
+  $('name').readOnly = Boolean(team);
+  $('name').value = team ? team.name : '';
 }
 
 function decide(x, decision, note) {
@@ -125,7 +152,7 @@ function addForm(load) {
 
 function render() {
   const open = (l) => l.exceptions.filter((x) => x.status === 'open');
-  current = board.loads.find((l) => l.id === current)?.id ?? board.loads[0].id;
+  current = board.loads.find((l) => l.id === current)?.id ?? board.loads[0]?.id;
   const load = board.loads.find((l) => l.id === current);
   const all = board.loads.flatMap((l) => l.exceptions);
 
@@ -146,6 +173,13 @@ function render() {
     b.setAttribute('aria-label', `${l.ref}, ${l.lane}, ${n} to review`);
     return b;
   }));
+
+  if (!load) {
+    $('load').replaceChildren(el('p', { className: 'panel', textContent: 'No loads yet. Add your first one with "Add your own load".' }));
+    $('audit').replaceChildren();
+    $('app').hidden = false;
+    return;
+  }
 
   const shown = load.exceptions.filter((x) => x.status !== 'cleared')
     .sort((a, b) => (b.status === 'open') - (a.status === 'open'));
@@ -185,4 +219,28 @@ $('new-load').onsubmit = (event) => {
 };
 
 $('reset').onclick = () => run(() => start(true));
+$('sign-in-open').onclick = () => { $('sign-in').hidden = !$('sign-in').hidden; $('sign-in').email.focus(); };
+$('sign-in').onsubmit = (event) => {
+  event.preventDefault();
+  const form = event.target;
+  run(async () => {
+    await auth.signIn(form.email.value, form.password.value);
+    form.reset();
+    form.hidden = true;
+    current = null;
+    await start(false);
+  });
+};
+$('sign-out').onclick = () => run(async () => {
+  await auth.signOut();
+  current = null;
+  $('app').hidden = true;
+  await start(false);
+});
+// Pick up what teammates did while this tab was in the background.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && team && !document.querySelector('#load .form')?.closest('details').open) {
+    run(async () => { board = await rpc('hy_get_board', { p_session: session }); render(); });
+  }
+});
 run(() => start(false));

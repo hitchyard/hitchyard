@@ -19,6 +19,13 @@ recommend a fix, wait for a person to approve or reject it, and keep an audit lo
    (SQL editor, or `supabase db push`). It only creates objects prefixed `hy_`.
 2. Serve the folder, for example `python3 -m http.server`, or deploy it to Vercel as a static site.
 
+## Add a team member
+
+1. In Supabase, Authentication, Users, "Add user": enter their email and a password, with auto-confirm on.
+2. In the SQL editor: `select public.hy_add_member('person@broker.com', 'Broker name', 'Their name');`
+
+People with the same team name see the same loads. An account that is on no team sees only the demo.
+
 ## Rules checked
 
 | Exception | Trigger |
@@ -37,7 +44,7 @@ recommend a fix, wait for a person to approve or reject it, and keep an audit lo
 - File reading handles clearly labelled, printed English documents (first 3 pages of a PDF). Handwriting
   and unusual layouts will miss fields, so a person checks them before saving. It has not been tested on
   real freight paperwork.
-- There are no user accounts. Each browser gets a private demo session, and the approver
-  name is typed, not verified. Add sign-in and roles before any pilot.
+- Team accounts are created by hand (see "Add a team member"). There are no roles, and no
+  password reset until an email sender is connected. In the public demo the approver name is typed.
 - The audit log is append-only through the app; a database administrator can still alter it.
 - Nothing is emailed or written to a TMS. Approval records the decision only.
