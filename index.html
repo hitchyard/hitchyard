@@ -7,30 +7,41 @@
 <meta name="description" content="Catches missing documents, late deliveries and billing mismatches on freight loads, then asks a person to approve the fix.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<meta name="theme-color" content="#47617a">
+<meta name="theme-color" content="#5b7287">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-<header>
-<div class="wrap">
-  <p class="brand"><img src="assets/logo.svg" alt="" width="35" height="40">Hitchyard</p>
-  <h1>Catch the load problem before it becomes a billing problem.</h1>
-  <p class="lead">Hitchyard reads shipment documents and carrier updates, flags what is missing or does not match, suggests the fix, and waits for a person to approve it. Every step is logged.</p>
-  <p class="note">Prototype. All loads, carriers and documents below are made up. Nothing is sent to anyone. Please do not paste real customer data.</p>
-</div>
+<header class="top">
+  <p class="brand"><img src="assets/logo.svg" alt="" width="28" height="32">Hitchyard</p>
+  <p class="pill">Prototype · made-up data</p>
 </header>
 <main>
+  <div class="intro">
+    <div>
+      <h1>Exception desk</h1>
+      <p class="muted">Catch the load problem before it becomes a billing problem. Review each flag, then approve or reject the suggested fix.</p>
+    </div>
+    <button id="reset" type="button" class="quiet">Reset demo</button>
+  </div>
   <div id="message" role="status" aria-live="polite">Loading the demo…</div>
   <section id="app" hidden>
-    <div class="bar">
-      <label>Your name <input id="name" maxlength="60" placeholder="Needed to approve or reject"></label>
-      <button id="reset" type="button" class="quiet">Start over with fresh loads</button>
+    <dl id="stats"></dl>
+    <div class="desk">
+      <aside>
+        <h2>Loads</h2>
+        <nav id="loads" aria-label="Loads"></nav>
+      </aside>
+      <div id="load"></div>
+      <div class="side">
+        <label class="panel">Reviewing as <input id="name" maxlength="60" placeholder="Your name"></label>
+        <section class="panel">
+          <h2>Audit log</h2>
+          <ol id="audit"></ol>
+        </section>
+      </div>
     </div>
-    <nav id="loads" aria-label="Loads"></nav>
-    <div id="load"></div>
-    <h2>Audit log</h2>
-    <ol id="audit"></ol>
   </section>
+  <p class="muted foot">Nothing is sent to anyone. Please do not paste real customer data.</p>
 </main>
 <script src="js/app.js"></script>
 </body>

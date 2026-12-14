@@ -75,7 +75,7 @@ function decide(x, decision, note) {
 }
 
 function exceptionCard(x) {
-  const card = el('article', { className: 'card' },
+  const card = el('article', { className: `card ${x.severity}-edge` },
     el('h3', {}, el('span', { className: `tag ${x.severity}`, textContent: x.severity }), x.title),
     el('p', { textContent: x.detail }),
     el('p', {}, el('strong', { textContent: 'Suggested fix: ' }), x.recommendation));
@@ -99,7 +99,7 @@ function addForm(load) {
   select.onchange = fill;
   select.value = 'pod';
   fill();
-  return el('div', { className: 'card' },
+  return el('div', { className: 'form' },
     el('label', {}, 'Document type', select),
     el('label', {}, 'Document text, one "Label: value" per line (edit it, then add it)', text),
     el('div', { className: 'actions' }, el('button', { type: 'button', textContent: 'Add document and check', onclick: () => run(async () => {
@@ -109,33 +109,48 @@ function addForm(load) {
 }
 
 function render() {
-  const open = (l) => l.exceptions.filter((x) => x.status === 'open').length;
+  const open = (l) => l.exceptions.filter((x) => x.status === 'open');
   current = board.loads.find((l) => l.id === current)?.id ?? board.loads[0].id;
   const load = board.loads.find((l) => l.id === current);
+  const all = board.loads.flatMap((l) => l.exceptions);
+
+  $('stats').replaceChildren(...[
+    ['To review', all.filter((x) => x.status === 'open').length],
+    ['High priority', all.filter((x) => x.status === 'open' && x.severity === 'high').length],
+    ['Decided', all.filter((x) => x.status === 'approved' || x.status === 'rejected').length],
+    ['Loads tracked', board.loads.length],
+  ].map(([label, n]) => el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: n }))));
 
   $('loads').replaceChildren(...board.loads.map((l) => {
+    const n = open(l).length;
     const b = el('button', { type: 'button', onclick: () => { current = l.id; render(); } },
-      el('strong', { textContent: l.ref }),
-      el('div', { className: 'muted', textContent: open(l) ? `${open(l)} to review` : 'Nothing open' }));
+      el('span', { className: 'row' }, el('strong', { textContent: l.ref }),
+        el('span', { className: n ? 'badge' : 'badge clear', textContent: n || '✓' })),
+      el('span', { className: 'muted', textContent: l.lane }));
     b.setAttribute('aria-current', l.id === current);
+    b.setAttribute('aria-label', `${l.ref}, ${l.lane}, ${n} to review`);
     return b;
   }));
 
   const shown = load.exceptions.filter((x) => x.status !== 'cleared')
     .sort((a, b) => (b.status === 'open') - (a.status === 'open'));
   $('load').replaceChildren(
-    el('h2', { textContent: `${load.ref}: ${load.lane}` }),
-    el('p', { className: 'muted', textContent: load.carrier }),
-    ...(shown.length ? shown.map(exceptionCard) : [el('p', { className: 'card', textContent: 'No exceptions on this load.' })]),
-    el('h2', { textContent: 'Documents received' }),
-    ...load.documents.map((d) => el('details', { className: 'card' },
-      el('summary', { textContent: `${TYPES[d.doc_type]} (${Object.keys(d.fields).length} fields read)` }),
-      el('pre', { textContent: d.body }))),
-    el('h2', { textContent: 'Add a document' }),
-    addForm(load));
+    el('div', { className: 'panel' },
+      el('h2', { textContent: load.ref }),
+      el('p', { className: 'lane', textContent: load.lane }),
+      el('p', { className: 'muted', textContent: load.carrier })),
+    ...(shown.length ? shown.map(exceptionCard) : [el('p', { className: 'panel ok', textContent: 'No exceptions on this load.' })]),
+    el('section', { className: 'panel' },
+      el('h2', { textContent: 'Documents' }),
+      ...load.documents.map((d) => el('details', {},
+        el('summary', {}, TYPES[d.doc_type], el('span', { className: 'muted', textContent: ` ${Object.keys(d.fields).length} fields read` })),
+        el('table', {}, ...Object.entries(d.fields).map(([k, v]) =>
+          el('tr', {}, el('th', { textContent: k.replaceAll('_', ' ') }), el('td', { textContent: v })))))),
+    ),
+    el('details', { className: 'panel' }, el('summary', { textContent: 'Add a document' }), addForm(load)));
 
-  $('audit').replaceChildren(...board.audit.map((a) => el('li', {},
-    el('strong', { textContent: `${a.load_ref} · ${a.action}` }),
+  $('audit').replaceChildren(...board.audit.filter((a) => a.load_ref === load.ref).map((a) => el('li', {},
+    el('strong', { textContent: a.action }),
     el('div', { textContent: a.detail }),
     el('div', { className: 'muted', textContent: `${a.actor} · ${new Date(a.at).toLocaleString()}` }))));
   $('app').hidden = false;
