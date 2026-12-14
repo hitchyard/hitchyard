@@ -1,7 +1,7 @@
 // Hitchyard demo. Rules, approvals and the audit log run in the database
 // (supabase/migrations); this file only shows them.
-const SUPABASE_URL = 'https://shllfixeaajoreetfibm.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_gXNP3IlUVe6UecweyeWX3w_YhOu2vIz';
+const SUPABASE_URL = 'https://sdhwpzwbwtpkrfrcqxlw.supabase.co';
+const SUPABASE_KEY = 'sb_publishable__KZfPSQoMoen5PtPF1pRxQ_hg2LbzFF';
 
 const $ = (id) => document.getElementById(id);
 const TYPES = {

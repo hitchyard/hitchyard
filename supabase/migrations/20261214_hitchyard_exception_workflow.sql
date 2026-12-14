@@ -41,6 +41,7 @@ create table public.hy_exceptions (
   created_at timestamptz not null default now()
 );
 create unique index hy_one_open_per_code on public.hy_exceptions (load_id, code) where status = 'open';
+create index on public.hy_exceptions (load_id);
 
 create table public.hy_audit (
   id bigint generated always as identity primary key,
