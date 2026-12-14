@@ -1,4 +1,4 @@
-// Hitchyard demo. Rules, approvals and the audit log run in the database
+// Hitchyard. Rules, approvals and the audit log run in the database
 // (supabase/migrations); this file only shows them.
 import { fileText } from './read.mjs';
 import { fieldsFrom } from './fields.mjs';
@@ -21,11 +21,6 @@ const EXAMPLES = {
 };
 let session, board, current, team;
 auth.setup(SUPABASE_URL, SUPABASE_KEY);
-
-const store = {
-  get() { try { return localStorage.getItem('hy_session'); } catch { return null; } },
-  set(v) { try { localStorage.setItem('hy_session', v); } catch { /* private mode */ } },
-};
 
 async function rpc(fn, args = {}) {
   const token = await auth.token();
@@ -55,43 +50,33 @@ async function run(work) {
   finally { document.querySelectorAll('button').forEach((b) => { b.disabled = false; }); }
 }
 
-async function start(fresh) {
+async function start() {
   team = null;
-  if (auth.signedIn()) {
-    team = await rpc('hy_my_workspace');
-    if (!team) {
-      await auth.signOut();
-      $('message').textContent = 'That account is not on a team yet. Showing the demo.';
-    }
-  }
+  if (auth.signedIn()) team = await rpc('hy_my_workspace');
   if (team) {
     session = team.session;
     board = await rpc('hy_get_board', { p_session: session });
-  } else {
-    session = fresh ? null : store.get();
-    if (session) {
-      try { board = await rpc('hy_get_board', { p_session: session }); }
-      catch (e) { if (!/Unknown demo session/.test(e.message)) throw e; session = null; }
-    }
-    if (!session) {
-      session = await rpc('hy_start_demo');
-      store.set(session);
-      board = await rpc('hy_get_board', { p_session: session });
-      current = null;
-    }
+    render();
   }
   account();
-  render();
 }
 
-// What differs between the public demo and a signed-in team.
+// The sign-up page until there is a workspace, then the desk.
 function account() {
-  $('mode').textContent = team ? team.team : 'Demo · made-up data';
-  $('sign-in-open').hidden = Boolean(team);
-  $('sign-out').hidden = !team;
-  $('reset').hidden = Boolean(team);
-  $('name').readOnly = Boolean(team);
-  $('name').value = team ? team.name : '';
+  const signedIn = auth.signedIn();
+  $('landing').hidden = Boolean(team);
+  $('app').hidden = !team;
+  $('mode').hidden = !team;
+  $('full').hidden = !team || team.full;
+  $('sign-in-open').hidden = signedIn;
+  $('sign-out').hidden = !signedIn;
+  // Someone with an account but no workspace only needs the company details.
+  $('credentials').hidden = signedIn;
+  for (const input of $('credentials').querySelectorAll('input')) input.disabled = signedIn;
+  if (!team) return;
+  $('mode').textContent = team.full ? `${team.team} · full access`
+    : `${team.team} · ${team.days_left ? `pilot, ${team.days_left} days left` : 'pilot ended'}`;
+  $('name').value = team.name;
 }
 
 function decide(x, decision, note) {
@@ -180,7 +165,6 @@ function render() {
   if (!load) {
     $('load').replaceChildren(el('p', { className: 'panel', textContent: 'No loads yet. Add your first one with "Add your own load".' }));
     $('audit').replaceChildren();
-    $('app').hidden = false;
     return;
   }
 
@@ -205,7 +189,6 @@ function render() {
     el('strong', { textContent: a.action }),
     el('div', { textContent: a.detail }),
     el('div', { className: 'muted', textContent: `${a.actor} · ${new Date(a.at).toLocaleString()}` }))));
-  $('app').hidden = false;
 }
 
 $('new-load').onsubmit = (event) => {
@@ -235,7 +218,6 @@ $('export').onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
-$('reset').onclick = () => run(() => start(true));
 $('sign-in-open').onclick = () => { $('sign-in').hidden = !$('sign-in').hidden; $('sign-in').email.focus(); };
 $('sign-in').onsubmit = (event) => {
   event.preventDefault();
@@ -245,14 +227,16 @@ $('sign-in').onsubmit = (event) => {
     form.reset();
     form.hidden = true;
     current = null;
-    await start(false);
+    await start();
   });
 };
 $('sign-out').onclick = () => run(async () => {
   await auth.signOut();
   current = null;
-  $('app').hidden = true;
-  await start(false);
+  $('search').value = '';
+  $('open-only').checked = false;
+  for (const id of ['loads', 'load', 'audit', 'stats']) $(id).replaceChildren(); // nothing left behind
+  await start();
 });
 // Pick up what teammates did while this tab was in the background.
 document.addEventListener('visibilitychange', () => {
@@ -260,4 +244,29 @@ document.addEventListener('visibilitychange', () => {
     run(async () => { board = await rpc('hy_get_board', { p_session: session }); render(); });
   }
 });
-run(() => start(false));
+$('apply').onsubmit = (event) => {
+  event.preventDefault();
+  const form = event.target;
+  run(async () => {
+    if (!auth.signedIn() && !(await auth.signUp(form.email.value, form.password.value))) {
+      $('message').textContent = 'Check your email to confirm your address, then sign in.';
+      scrollTo(0, 0);
+      return;
+    }
+    try {
+      await rpc('hy_join', {
+        p_company: form.company.value, p_name: form.person.value,
+        p_loads: form.loads.value ? Number(form.loads.value) : null, p_note: form.note.value,
+      });
+    } catch (e) { account(); throw e; }
+    form.reset();
+    await start();
+    scrollTo(0, 0);
+  });
+};
+$('full').onclick = () => run(async () => {
+  await rpc('hy_sign_up_full');
+  await start();
+  $('message').textContent = 'You are signed up for full access. We will be in touch about the plan and billing.';
+});
+run(start);

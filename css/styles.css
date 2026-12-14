@@ -69,3 +69,10 @@ form input,.form input[type=file],.form select,.form textarea{width:100%;min-wid
 #search{width:100%;margin-bottom:8px}
 label.check{flex-direction:row;align-items:center}
 #export{width:100%;margin-top:8px;font-size:.85rem}
+.hero{max-width:720px;margin:8px 0 22px}
+.hero h1{font-size:2.2rem}
+.columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;align-items:start}
+.price{font:400 2rem/1.2 Georgia,serif;color:var(--deep);margin:0 0 6px}
+.price span{font:400 .9rem system-ui,sans-serif;color:var(--muted)}
+#apply textarea{min-height:70px;font:inherit}
+#apply input,#apply textarea{width:100%}

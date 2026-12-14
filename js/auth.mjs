@@ -22,6 +22,13 @@ async function call(path, body, token) {
 }
 export const signedIn = () => Boolean(saved);
 export async function signIn(email, password) { keep(await call('token?grant_type=password', { email, password })); }
+// Returns false when the project asks people to confirm their email first.
+export async function signUp(email, password) {
+  const data = await call('signup', { email, password });
+  if (!data.access_token) return false;
+  keep(data);
+  return true;
+}
 export async function signOut() {
   const token = saved?.access;
   keep(null);
