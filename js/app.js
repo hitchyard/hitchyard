@@ -3,9 +3,6 @@
 const SUPABASE_URL = 'https://sdhwpzwbwtpkrfrcqxlw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__KZfPSQoMoen5PtPF1pRxQ_hg2LbzFF';
 
-// Public anon key (safe in the browser); the file reader requires this form.
-const SUPABASE_ANON_JWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNkaHdwendid3Rwa3JmcmNxeGx3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDQzNjAsImV4cCI6MjExMjc4MDM2MH0.PtcCFHfvc9ummGpnph5fDAAQOGZcUOih6x1rhGhNf18';
-
 const $ = (id) => document.getElementById(id);
 const TYPES = {
   rate_confirmation: 'Rate confirmation', bol: 'Bill of lading', check_in: 'Carrier check-in',
@@ -96,16 +93,16 @@ function exceptionCard(x) {
 }
 
 async function readFile(file, docType) {
-  if (file.size > 4 * 1024 * 1024) throw new Error('Files must be under 4 MB.');
+  if (file.size > 3 * 1024 * 1024) throw new Error('Files must be under 3 MB.');
   const data = await new Promise((ok, fail) => {
     const r = new FileReader();
     r.onload = () => ok(String(r.result).split(',')[1]);
     r.onerror = () => fail(new Error('Could not open that file.'));
     r.readAsDataURL(file);
   });
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/read-document`, {
+  const res = await fetch('/api/read-document', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${SUPABASE_ANON_JWT}`, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ session, doc_type: docType, media_type: file.type, data }),
   });
   const out = await res.json().catch(() => null);
