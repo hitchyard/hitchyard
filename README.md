@@ -9,7 +9,8 @@ recommend a fix, wait for a person to approve or reject it, and keep an audit lo
 
 - `index.html`, `css/`, `js/app.js`: the one-page demo (no build step)
 - `supabase/migrations/`: tables, extraction, rule checks, approval and audit log
-- `api/read-document.mjs`: Vercel function that reads an uploaded PDF or photo into fields with the Claude API
+- `js/read.mjs`, `js/fields.mjs`: read a PDF or photo in the browser (no API key, no upload) and pick out the fields
+- `vendor/`: self-hosted PDF.js and Tesseract.js, with their licenses
 - `vercel.json`: security headers
 
 ## Run it
@@ -33,9 +34,9 @@ recommend a fix, wait for a person to approve or reject it, and keep an audit lo
 
 ## Limits
 
-- Extraction reads `Label: value` text. PDF and photo reading needs the `ANTHROPIC_API_KEY`
-  environment variable in Vercel, is capped at 15 files per session and 50 per day, and has not been tested
-  on real freight paperwork.
+- File reading handles clearly labelled, printed English documents (first 3 pages of a PDF). Handwriting
+  and unusual layouts will miss fields, so a person checks them before saving. It has not been tested on
+  real freight paperwork.
 - There are no user accounts. Each browser gets a private demo session, and the approver
   name is typed, not verified. Add sign-in and roles before any pilot.
 - The audit log is append-only through the app; a database administrator can still alter it.
