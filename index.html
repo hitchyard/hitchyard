@@ -38,6 +38,8 @@
     <div class="desk">
       <aside>
         <h2>Loads</h2>
+        <input id="search" type="search" placeholder="Search loads" aria-label="Search by load number, lane or carrier">
+        <label class="check"><input id="open-only" type="checkbox"> Open problems only</label>
         <nav id="loads" aria-label="Loads"></nav>
         <details class="panel">
           <summary>Add your own load</summary>
@@ -55,6 +57,7 @@
         <section class="panel">
           <h2>Audit log</h2>
           <ol id="audit"></ol>
+          <button id="export" type="button" class="quiet">Download full log (CSV)</button>
         </section>
       </div>
     </div>

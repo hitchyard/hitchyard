@@ -163,7 +163,10 @@ function render() {
     ['Loads tracked', board.loads.length],
   ].map(([label, n]) => el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: n }))));
 
-  $('loads').replaceChildren(...board.loads.map((l) => {
+  const term = $('search').value.trim().toLowerCase();
+  const listed = board.loads.filter((l) => (!$('open-only').checked || open(l).length)
+    && `${l.ref} ${l.lane} ${l.carrier}`.toLowerCase().includes(term));
+  $('loads').replaceChildren(...(listed.length || !board.loads.length ? [] : [el('p', { className: 'muted', textContent: 'No loads match.' })]), ...listed.map((l) => {
     const n = open(l).length;
     const b = el('button', { type: 'button', onclick: () => { current = l.id; render(); } },
       el('span', { className: 'row' }, el('strong', { textContent: l.ref }),
@@ -218,6 +221,20 @@ $('new-load').onsubmit = (event) => {
   });
 };
 
+$('search').oninput = () => render();
+$('open-only').onchange = () => render();
+$('export').onclick = () => {
+  // A leading quote stops spreadsheet programs from running document text as a formula.
+  const cell = (v) => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`;
+  const rows = [['Time (UTC)', 'Load', 'Who', 'Action', 'Detail'],
+    ...[...board.audit].reverse().map((a) => [a.at, a.load_ref, a.actor, a.action, a.detail])];
+  const link = el('a', {
+    href: URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' })),
+    download: `hitchyard-audit-${new Date().toISOString().slice(0, 10)}.csv`,
+  });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
 $('reset').onclick = () => run(() => start(true));
 $('sign-in-open').onclick = () => { $('sign-in').hidden = !$('sign-in').hidden; $('sign-in').email.focus(); };
 $('sign-in').onsubmit = (event) => {

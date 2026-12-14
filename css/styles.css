@@ -66,3 +66,6 @@ form input,.form input[type=file],.form select,.form textarea{width:100%;min-wid
 .account{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .account button{border-color:rgba(255,255,255,.55);background:transparent;font-size:.8rem;padding:5px 10px}
 #sign-in{max-width:340px;margin-left:auto}
+#search{width:100%;margin-bottom:8px}
+label.check{flex-direction:row;align-items:center}
+#export{width:100%;margin-top:8px;font-size:.85rem}
