@@ -61,3 +61,8 @@ textarea{width:100%;min-height:110px;font-family:ui-monospace,monospace;font-siz
 nav{margin-bottom:10px}
 form input,.form input[type=file],.form select,.form textarea{width:100%;min-width:0}
 .form input[type=file]{font-size:.8rem}
+
+[hidden]{display:none!important}
+.account{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.account button{border-color:rgba(255,255,255,.55);background:transparent;font-size:.8rem;padding:5px 10px}
+#sign-in{max-width:340px;margin-left:auto}

@@ -13,7 +13,11 @@
 <body>
 <header class="top">
   <p class="brand"><img src="assets/logo.svg" alt="" width="28" height="32">Hitchyard</p>
-  <p class="pill">Prototype · made-up data</p>
+  <div class="account">
+    <p class="pill" id="mode">Demo · made-up data</p>
+    <button id="sign-in-open" type="button">Team sign in</button>
+    <button id="sign-out" type="button" hidden>Sign out</button>
+  </div>
 </header>
 <main>
   <div class="intro">
@@ -23,6 +27,11 @@
     </div>
     <button id="reset" type="button" class="quiet">Reset demo</button>
   </div>
+  <form id="sign-in" class="panel" method="post" hidden>
+    <label>Email <input name="email" type="email" required autocomplete="username"></label>
+    <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+    <button>Sign in</button>
+  </form>
   <div id="message" role="status" aria-live="polite">Loading the demo…</div>
   <section id="app" hidden>
     <dl id="stats"></dl>
