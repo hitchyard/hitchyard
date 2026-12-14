@@ -50,6 +50,9 @@ async function run(work) {
   finally { document.querySelectorAll('button').forEach((b) => { b.disabled = false; }); }
 }
 
+// A teammate arrives through an invite link; remember it until they have joined.
+const invite = new URLSearchParams(location.search).get('team') || '';
+
 async function start() {
   team = null;
   if (auth.signedIn()) team = await rpc('hy_my_workspace');
@@ -59,6 +62,18 @@ async function start() {
     render();
   }
   account();
+  if (team?.owner) await signups();
+}
+
+async function signups() {
+  const rows = await rpc('hy_list_requests');
+  $('signups').querySelector('summary').textContent = `Sign-ups (${rows.length})`;
+  $('signup-list').replaceChildren(...(rows.length ? rows.map((r) => el('div', { className: 'signup' },
+    el('strong', { textContent: `${r.company} · ${r.kind === 'full' ? 'wants full access' : 'new pilot'}` }),
+    el('div', {}, `${r.name} · `, el('a', { href: `mailto:${encodeURIComponent(r.email)}`, textContent: r.email })),
+    el('div', { className: 'muted', textContent: [new Date(r.at).toLocaleString(),
+      r.loads_per_month != null && `${r.loads_per_month} loads a month`, r.note].filter(Boolean).join(' · ') })))
+    : [el('p', { className: 'muted', textContent: 'No sign-ups yet.' })]));
 }
 
 // The sign-up page until there is a workspace, then the desk.
@@ -73,6 +88,16 @@ function account() {
   // Someone with an account but no workspace only needs the company details.
   $('credentials').hidden = signedIn;
   for (const input of $('credentials').querySelectorAll('input')) input.disabled = signedIn;
+  $('invite').hidden = !team;
+  $('signups').hidden = !team?.owner;
+  if (!team?.owner) $('signup-list').replaceChildren();
+  // Invited people join an existing team, so the company questions do not apply.
+  for (const label of $('apply').querySelectorAll('.new-team')) {
+    label.hidden = Boolean(invite);
+    for (const input of label.querySelectorAll('input, textarea')) input.disabled = Boolean(invite);
+  }
+  $('apply-title').textContent = invite ? "Join your team" : 'Sign up for the pilot';
+  $('apply-button').textContent = invite ? 'Join' : 'Start the pilot';
   if (!team) return;
   $('mode').textContent = team.full ? `${team.team} · full access`
     : `${team.team} · ${team.days_left ? `pilot, ${team.days_left} days left` : 'pilot ended'}`;
@@ -254,7 +279,8 @@ $('apply').onsubmit = (event) => {
       return;
     }
     try {
-      await rpc('hy_join', {
+      if (invite) await rpc('hy_join_team', { p_code: invite, p_name: form.person.value });
+      else await rpc('hy_join', {
         p_company: form.company.value, p_name: form.person.value,
         p_loads: form.loads.value ? Number(form.loads.value) : null, p_note: form.note.value,
       });
@@ -264,6 +290,13 @@ $('apply').onsubmit = (event) => {
     scrollTo(0, 0);
   });
 };
+$('invite').onclick = () => run(async () => {
+  const link = `${location.origin}/?team=${team.invite}`;
+  try {
+    await navigator.clipboard.writeText(link);
+    $('message').textContent = 'Invite link copied. Anyone who has it can join your team, so send it only to teammates.';
+  } catch { $('message').textContent = `Send this to your teammates only: ${link}`; }
+});
 $('full').onclick = () => run(async () => {
   await rpc('hy_sign_up_full');
   await start();

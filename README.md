@@ -26,12 +26,13 @@ recommend a fix, wait for a person to approve or reject it, and keep an audit lo
 
 People with the same team name see the same loads. An account on no team is asked for company details and gets its own.
 
-## Sign-ups
+## Sign-ups and teammates
 
-People create their own account and get an empty pilot workspace at once. Sign-ups and full-access
-sign-ups are listed in the `hy_requests` table (Supabase, Table Editor). No notification is sent and no
-payment is taken in the app. A pilot ending does not lock anyone out. For instant access, "Confirm email"
-must be off under Supabase, Authentication, Sign In / Providers, Email.
+People create their own account and get an empty pilot workspace at once. The owner sees sign-ups and
+full-access sign-ups under "Sign-ups" in the app (`hy_members.is_owner`, set in the database). Members
+add teammates with "Copy invite link"; anyone holding the link can join that team. No notification is
+sent, no payment is taken, and a pilot ending does not lock anyone out. "Confirm email" must be off under
+Supabase, Authentication, Sign In / Providers, Email.
 
 ## Rules checked
 
@@ -51,7 +52,7 @@ must be off under Supabase, Authentication, Sign In / Providers, Email.
 - File reading handles clearly labelled, printed English documents (first 3 pages of a PDF). Handwriting
   and unusual layouts will miss fields, so a person checks them before saving. It has not been tested on
   real freight paperwork.
-- Teammates are added by hand (see "Add a team member"). There are no roles, and no
+- There is no way to remove a member or replace an invite link from the app. There are no roles, and no
   password reset until an email sender is connected. 
 - The audit log is append-only through the app; a database administrator can still alter it.
 - Nothing is emailed or written to a TMS. Approval records the decision only.
