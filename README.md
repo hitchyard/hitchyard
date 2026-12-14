@@ -9,6 +9,7 @@ recommend a fix, wait for a person to approve or reject it, and keep an audit lo
 
 - `index.html`, `css/`, `js/app.js`: the one-page demo (no build step)
 - `supabase/migrations/`: tables, extraction, rule checks, approval and audit log
+- `supabase/functions/read-document/`: reads an uploaded PDF or photo into fields with the Claude API
 - `vercel.json`: security headers
 
 ## Run it
@@ -32,8 +33,9 @@ recommend a fix, wait for a person to approve or reject it, and keep an audit lo
 
 ## Limits
 
-- Extraction reads `Label: value` text. Real PDFs, scans and email threads need a model
-  call (for example the Claude API, from a server function) and real samples to test against.
+- Extraction reads `Label: value` text. PDF and photo reading needs the `ANTHROPIC_API_KEY`
+  secret in Supabase, is capped at 15 files per session and 50 per day, and has not been tested
+  on real freight paperwork.
 - There are no user accounts. Each browser gets a private demo session, and the approver
   name is typed, not verified. Add sign-in and roles before any pilot.
 - The audit log is append-only through the app; a database administrator can still alter it.

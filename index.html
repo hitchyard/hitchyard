@@ -7,7 +7,7 @@
 <meta name="description" content="Catches missing documents, late deliveries and billing mismatches on freight loads, then asks a person to approve the fix.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<meta name="theme-color" content="#5b7287">
+<meta name="theme-color" content="#253746">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -30,6 +30,15 @@
       <aside>
         <h2>Loads</h2>
         <nav id="loads" aria-label="Loads"></nav>
+        <details class="panel">
+          <summary>Add your own load</summary>
+          <form id="new-load">
+            <label>Load number <input name="ref" required maxlength="20"></label>
+            <label>Lane <input name="lane" required maxlength="80" placeholder="Origin to destination"></label>
+            <label>Carrier <input name="carrier" required maxlength="60"></label>
+            <button>Add load</button>
+          </form>
+        </details>
       </aside>
       <div id="load"></div>
       <div class="side">
@@ -41,7 +50,7 @@
       </div>
     </div>
   </section>
-  <p class="muted foot">Nothing is sent to anyone. Please do not paste real customer data.</p>
+  <p class="muted foot">Nothing is sent to anyone. Please remove names and prices from real documents before adding them.</p>
 </main>
 <script src="js/app.js"></script>
 </body>

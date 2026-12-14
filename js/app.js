@@ -3,6 +3,9 @@
 const SUPABASE_URL = 'https://sdhwpzwbwtpkrfrcqxlw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__KZfPSQoMoen5PtPF1pRxQ_hg2LbzFF';
 
+// Public anon key (safe in the browser); the file reader requires this form.
+const SUPABASE_ANON_JWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNkaHdwendid3Rwa3JmcmNxeGx3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDQzNjAsImV4cCI6MjExMjc4MDM2MH0.PtcCFHfvc9ummGpnph5fDAAQOGZcUOih6x1rhGhNf18';
+
 const $ = (id) => document.getElementById(id);
 const TYPES = {
   rate_confirmation: 'Rate confirmation', bol: 'Bill of lading', check_in: 'Carrier check-in',
@@ -92,6 +95,24 @@ function exceptionCard(x) {
   return card;
 }
 
+async function readFile(file, docType) {
+  if (file.size > 4 * 1024 * 1024) throw new Error('Files must be under 4 MB.');
+  const data = await new Promise((ok, fail) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(',')[1]);
+    r.onerror = () => fail(new Error('Could not open that file.'));
+    r.readAsDataURL(file);
+  });
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/read-document`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${SUPABASE_ANON_JWT}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ session, doc_type: docType, media_type: file.type, data }),
+  });
+  const out = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(out?.message || `Could not read the file (${res.status})`);
+  return out.text;
+}
+
 function addForm(load) {
   const select = el('select', {}, ...Object.entries(TYPES).map(([v, t]) => el('option', { value: v, textContent: t })));
   const text = el('textarea', { maxLength: 4000 });
@@ -99,8 +120,16 @@ function addForm(load) {
   select.onchange = fill;
   select.value = 'pod';
   fill();
+  const file = el('input', { type: 'file', accept: 'application/pdf,image/png,image/jpeg' });
+  file.onchange = () => file.files[0] && run(async () => {
+    $('message').textContent = 'Reading the file…';
+    text.value = '';
+    text.value = await readFile(file.files[0], select.value);
+    $('message').textContent = 'Check the fields against your file, then add the document.';
+  });
   return el('div', { className: 'form' },
     el('label', {}, 'Document type', select),
+    el('label', {}, 'Upload a PDF or photo (optional). It is sent to Claude to be read.', file),
     el('label', {}, 'Document text, one "Label: value" per line (edit it, then add it)', text),
     el('div', { className: 'actions' }, el('button', { type: 'button', textContent: 'Add document and check', onclick: () => run(async () => {
       board = await rpc('hy_add_document', { p_session: session, p_load_id: load.id, p_doc_type: select.value, p_body: text.value });
@@ -139,7 +168,7 @@ function render() {
       el('h2', { textContent: load.ref }),
       el('p', { className: 'lane', textContent: load.lane }),
       el('p', { className: 'muted', textContent: load.carrier })),
-    ...(shown.length ? shown.map(exceptionCard) : [el('p', { className: 'panel ok', textContent: 'No exceptions on this load.' })]),
+    ...(shown.length ? shown.map(exceptionCard) : [el('p', { className: 'panel ok', textContent: load.documents.length ? 'No exceptions on this load.' : 'No documents yet. Start with the rate confirmation.' })]),
     el('section', { className: 'panel' },
       el('h2', { textContent: 'Documents' }),
       ...load.documents.map((d) => el('details', {},
@@ -155,6 +184,19 @@ function render() {
     el('div', { className: 'muted', textContent: `${a.actor} · ${new Date(a.at).toLocaleString()}` }))));
   $('app').hidden = false;
 }
+
+$('new-load').onsubmit = (event) => {
+  event.preventDefault();
+  const form = event.target;
+  run(async () => {
+    board = await rpc('hy_add_load', {
+      p_session: session, p_ref: form.ref.value, p_lane: form.lane.value, p_carrier: form.carrier.value,
+    });
+    current = board.loads.find((l) => l.ref === form.ref.value.trim().toUpperCase())?.id;
+    form.reset();
+    render();
+  });
+};
 
 $('reset').onclick = () => run(() => start(true));
 run(() => start(false));
