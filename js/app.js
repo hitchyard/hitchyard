@@ -226,7 +226,7 @@ $('open-only').onchange = () => render();
 $('export').onclick = () => {
   // A leading quote stops spreadsheet programs from running document text as a formula.
   const cell = (v) => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`;
-  const rows = [['Time (UTC)', 'Load', 'Who', 'Action', 'Detail'],
+  const rows = [['Time', 'Load', 'Who', 'Action', 'Detail'],
     ...[...board.audit].reverse().map((a) => [a.at, a.load_ref, a.actor, a.action, a.detail])];
   const link = el('a', {
     href: URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' })),
