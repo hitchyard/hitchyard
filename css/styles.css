@@ -76,3 +76,4 @@ label.check{flex-direction:row;align-items:center}
 .price span{font:400 .9rem system-ui,sans-serif;color:var(--muted)}
 #apply textarea{min-height:70px;font:inherit}
 #apply input,#apply textarea{width:100%}
+.signup{border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}

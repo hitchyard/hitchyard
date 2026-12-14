@@ -15,6 +15,7 @@
   <p class="brand"><img src="assets/logo.svg" alt="" width="28" height="32">Hitchyard</p>
   <div class="account">
     <p class="pill" id="mode" hidden></p>
+    <button id="invite" type="button" hidden>Copy invite link</button>
     <button id="full" type="button" hidden>Sign up for full access</button>
     <button id="sign-in-open" type="button" hidden>Sign in</button>
     <button id="sign-out" type="button" hidden>Sign out</button>
@@ -51,21 +52,25 @@
         </div>
       </div>
       <form id="apply" class="panel" method="post">
-        <h2>Sign up for the pilot</h2>
-        <label>Company <input name="company" required maxlength="80" autocomplete="organization"></label>
+        <h2 id="apply-title">Sign up for the pilot</h2>
+        <label class="new-team">Company <input name="company" required maxlength="80" autocomplete="organization"></label>
         <label>Your name <input name="person" required maxlength="60" autocomplete="name"></label>
         <div id="credentials">
           <label>Work email <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
           <label>Password (8 characters or more) <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
         </div>
-        <label>Loads per month (optional) <input name="loads" type="number" min="0" max="1000000"></label>
-        <label>What goes wrong most often? (optional) <textarea name="note" maxlength="500"></textarea></label>
-        <button>Start the pilot</button>
-        <p class="muted">You get access right away and we send the invoice. We use these details only to run your pilot.</p>
+        <label class="new-team">Loads per month (optional) <input name="loads" type="number" min="0" max="1000000"></label>
+        <label class="new-team">What goes wrong most often? (optional) <textarea name="note" maxlength="500"></textarea></label>
+        <button id="apply-button">Start the pilot</button>
+        <p class="muted new-team">You get access right away and we send the invoice. We use these details only to run your pilot.</p>
       </form>
     </div>
   </section>
   <section id="app" hidden>
+    <details id="signups" class="panel" hidden>
+      <summary></summary>
+      <div id="signup-list"></div>
+    </details>
     <dl id="stats"></dl>
     <div class="desk">
       <aside>
