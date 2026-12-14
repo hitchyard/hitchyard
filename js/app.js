@@ -1,5 +1,8 @@
 // Hitchyard demo. Rules, approvals and the audit log run in the database
 // (supabase/migrations); this file only shows them.
+import { fileText } from './read.mjs';
+import { fieldsFrom } from './fields.mjs';
+
 const SUPABASE_URL = 'https://sdhwpzwbwtpkrfrcqxlw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__KZfPSQoMoen5PtPF1pRxQ_hg2LbzFF';
 
@@ -92,24 +95,6 @@ function exceptionCard(x) {
   return card;
 }
 
-async function readFile(file, docType) {
-  if (file.size > 3 * 1024 * 1024) throw new Error('Files must be under 3 MB.');
-  const data = await new Promise((ok, fail) => {
-    const r = new FileReader();
-    r.onload = () => ok(String(r.result).split(',')[1]);
-    r.onerror = () => fail(new Error('Could not open that file.'));
-    r.readAsDataURL(file);
-  });
-  const res = await fetch('/api/read-document', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ session, doc_type: docType, media_type: file.type, data }),
-  });
-  const out = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(out?.message || `Could not read the file (${res.status})`);
-  return out.text;
-}
-
 function addForm(load) {
   const select = el('select', {}, ...Object.entries(TYPES).map(([v, t]) => el('option', { value: v, textContent: t })));
   const text = el('textarea', { maxLength: 4000 });
@@ -119,14 +104,18 @@ function addForm(load) {
   fill();
   const file = el('input', { type: 'file', accept: 'application/pdf,image/png,image/jpeg' });
   file.onchange = () => file.files[0] && run(async () => {
-    $('message').textContent = 'Reading the file…';
+    $('message').textContent = 'Reading the file… the first photo can take a little while.';
     text.value = '';
-    text.value = await readFile(file.files[0], select.value);
-    $('message').textContent = 'Check the fields against your file, then add the document.';
+    const { text: found, missing } = fieldsFrom(await fileText(file.files[0]), select.value, load.ref);
+    text.value = found;
+    file.value = '';
+    $('message').textContent = missing.length
+      ? `Could not find: ${missing.join(', ')}. Type what is missing, check the rest, then add the document.`
+      : 'Check the fields against your file, then add the document.';
   });
   return el('div', { className: 'form' },
     el('label', {}, 'Document type', select),
-    el('label', {}, 'Upload a PDF or photo (optional). It is sent to Claude to be read.', file),
+    el('label', {}, 'Choose a PDF or photo (optional). It is read on your device and the file is not uploaded.', file),
     el('label', {}, 'Document text, one "Label: value" per line (edit it, then add it)', text),
     el('div', { className: 'actions' }, el('button', { type: 'button', textContent: 'Add document and check', onclick: () => run(async () => {
       board = await rpc('hy_add_document', { p_session: session, p_load_id: load.id, p_doc_type: select.value, p_body: text.value });
