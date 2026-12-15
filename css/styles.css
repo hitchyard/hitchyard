@@ -77,3 +77,7 @@ label.check{flex-direction:row;align-items:center}
 #apply textarea{min-height:70px;font:inherit}
 #apply input,#apply textarea{width:100%}
 .signup{border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}
+.eyebrow{font-size:.8rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.faq{max-width:720px;margin-top:34px}
+.faq h3{font-size:1rem;margin:20px 0 4px}
+.faq p{margin:0}

@@ -21,6 +21,8 @@ const EXAMPLES = {
 };
 let session, board, current, team;
 auth.setup(SUPABASE_URL, SUPABASE_KEY);
+// The sign-up page is visible by default; hide it at once for someone signed in.
+if (auth.signedIn()) document.getElementById('landing').hidden = true;
 
 async function rpc(fn, args = {}) {
   const token = await auth.token();

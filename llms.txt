@@ -1,0 +1,29 @@
+# Hitchyard
+
+> Catch missing PODs, rate and weight mismatches and late deliveries on freight loads, with your team approving each fix. Free 30-day pilot.
+
+Website and pilot sign-up: https://hitchyard.com/
+
+## Common questions
+
+### What is Hitchyard?
+Hitchyard is freight exception management software for freight brokers. It checks the documents on each load, flags what is missing or does not match, suggests a fix and waits for a person to approve it.
+
+### What freight problems does Hitchyard catch?
+Missing or unsigned proof of delivery, missing bill of lading, late delivery against the appointment, carrier invoices that do not match the agreed rate, weight mismatches and documents attached to the wrong load.
+
+### Which documents can it read?
+Rate confirmations, bills of lading, carrier check-ins, proofs of delivery and carrier invoices, as a PDF, a photo or typed text. It works best with clearly printed English documents, and you check the fields before saving them.
+
+### Does Hitchyard replace my TMS?
+No. It works alongside the system you already use. It does not connect to a TMS or an email inbox yet, so your team uploads the documents.
+
+### Where do my files go?
+A PDF or photo is read on your own device and the file is not uploaded. The fields you save are kept in your team’s private workspace.
+
+### Does Hitchyard send anything to carriers or customers?
+No. It suggests a fix and records your team’s decision. It never sends a message on its own.
+
+### How much does the pilot cost?
+Nothing. The 30-day pilot is free for our first design partners, with no card needed.
+
