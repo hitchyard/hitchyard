@@ -1,11 +1,14 @@
 // Hitchyard. Rules, approvals and the audit log run in the database
 // (supabase/migrations); this file only shows them.
 import { fileText } from './read.mjs';
-import { fieldsFrom } from './fields.mjs';
+import { fieldsFrom, guessType } from './fields.mjs';
 import * as auth from './auth.mjs';
 
 const SUPABASE_URL = 'https://sdhwpzwbwtpkrfrcqxlw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__KZfPSQoMoen5PtPF1pRxQ_hg2LbzFF';
+
+// Emailed documents go to <team code>@ this domain (supabase/functions/receive-email).
+const INTAKE_DOMAIN = 'in.hitchyard.com';
 
 const $ = (id) => document.getElementById(id);
 const TYPES = {
@@ -19,7 +22,7 @@ const EXAMPLES = {
   pod: (r) => `Load: ${r}\nSigned by: J. Sample`,
   invoice: (r) => `Load: ${r}\nAmount: $1,850.00`,
 };
-let session, board, current, team;
+let session, board, current, team, inbox = [];
 auth.setup(SUPABASE_URL, SUPABASE_KEY);
 // The sign-up page is visible by default; hide it at once for someone signed in.
 if (auth.signedIn()) document.getElementById('landing').hidden = true;
@@ -62,6 +65,9 @@ async function start() {
     session = team.session;
     board = await rpc('hy_get_board', { p_session: session });
     render();
+    // Absent until the database has the email intake change.
+    $('inbox').hidden = !team.intake;
+    if (team.intake) await mail();
   }
   account();
   if (team?.owner) await signups();
@@ -76,6 +82,94 @@ async function signups() {
     el('div', { className: 'muted', textContent: [new Date(r.at).toLocaleString(),
       r.loads_per_month != null && `${r.loads_per_month} loads a month`, r.note].filter(Boolean).join(' · ') })))
     : [el('p', { className: 'muted', textContent: 'No sign-ups yet.' })]));
+}
+
+const intakeAddress = () => `${team.intake}@${INTAKE_DOMAIN}`;
+
+async function mail() {
+  inbox = await rpc('hy_list_inbox', { p_session: session });
+  renderInbox();
+}
+
+// Fields are picked out again when the load or document type changes, without re-reading the file.
+function reviewForm(item, text) {
+  // Preselect a load only when exactly one load number appears, as a whole word.
+  const seen = `${item.subject} ${item.filename} ${text}`.toUpperCase();
+  const named = board.loads.filter((l) => new RegExp(`(^|[^A-Z0-9-])${l.ref}($|[^A-Z0-9-])`).test(seen));
+  const guess = named.length === 1 ? named[0] : null;
+  const load = el('select', {}, el('option', { value: '', textContent: 'Choose the load' }),
+    ...board.loads.map((l) => el('option', { value: l.id, textContent: `${l.ref} · ${l.lane}` })));
+  load.value = guess?.id ?? '';
+  const type = el('select', {}, el('option', { value: '', textContent: 'Choose the type' }),
+    ...Object.entries(TYPES).map(([v, t]) => el('option', { value: v, textContent: t })));
+  type.value = guessType(`${item.filename} ${item.subject}`) || guessType(text.slice(0, 300)) || '';
+  const body = el('textarea', { maxLength: 4000 });
+  const note = el('p', { className: 'muted' });
+  const fill = () => {
+    body.value = '';
+    note.textContent = 'Choose the load and document type to see what was read.';
+    const ref = board.loads.find((l) => l.id === Number(load.value))?.ref;
+    if (!type.value || !ref) return;
+    const found = fieldsFrom(text, type.value, ref);
+    body.value = found.text;
+    note.textContent = found.missing.length ? `Could not find: ${found.missing.join(', ')}. Type what is missing.`
+      : 'Check the fields against your file.';
+  };
+  load.onchange = type.onchange = fill;
+  fill();
+  return el('div', { className: 'form' },
+    el('label', {}, 'Load', load), el('label', {}, 'Document type', type), note,
+    el('label', {}, 'Document text, one "Label: value" per line', body),
+    el('div', { className: 'actions' }, el('button', { type: 'button', textContent: 'File on this load and check', onclick: () => run(async () => {
+      if (!load.value || !type.value) throw new Error('Choose the load and the document type.');
+      board = await rpc('hy_file_inbox', { p_session: session, p_id: item.id, p_load_id: Number(load.value), p_doc_type: type.value, p_body: body.value });
+      current = Number(load.value);
+      render();
+      await mail();
+    }) })));
+}
+
+async function emailedFile(item) {
+  const data = await rpc('hy_inbox_file', { p_session: session, p_id: item.id });
+  return new File([Uint8Array.from(atob(data.replaceAll('\n', '')), (c) => c.charCodeAt(0))],
+    item.filename || 'attachment', { type: item.type });
+}
+
+function inboxCard(item) {
+  const card = el('article', { className: 'card' },
+    el('h3', { textContent: item.has_file ? item.filename || 'Attachment' : item.subject }),
+    el('p', { className: 'muted', textContent: [`From ${item.sender}`, item.has_file && item.subject,
+      new Date(item.at).toLocaleString()].filter(Boolean).join(' · ') }));
+  const discard = el('button', { type: 'button', className: 'quiet', textContent: item.has_file ? 'Delete' : 'Done', onclick: () => {
+    if (item.has_file && !confirm(`Delete ${item.filename || 'this attachment'}? This cannot be undone.`)) return;
+    run(async () => { await rpc('hy_discard_inbox', { p_session: session, p_id: item.id }); await mail(); });
+  } });
+  const actions = el('div', { className: 'actions' }, discard);
+  if (item.has_file) {
+    const open = el('button', { type: 'button', textContent: 'Read it' });
+    open.onclick = () => run(async () => {
+      $('message').textContent = 'Reading the file… the first photo can take a little while.';
+      const text = await fileText(await emailedFile(item)).catch((e) => e);
+      $('message').textContent = text instanceof Error ? text.message : '';
+      open.remove();
+      card.append(reviewForm(item, text instanceof Error ? '' : text));
+    });
+    const view = el('button', { type: 'button', className: 'quiet', textContent: 'Download', onclick: () => run(async () => {
+      const link = el('a', { href: URL.createObjectURL(await emailedFile(item)), download: item.filename || 'attachment' });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }) });
+    actions.prepend(open, view);
+  }
+  card.append(actions);
+  return card;
+}
+
+function renderInbox() {
+  $('inbox-title').textContent = `Emailed documents (${inbox.length})`;
+  $('intake-address').textContent = intakeAddress();
+  $('inbox-list').replaceChildren(...(inbox.length ? inbox.map(inboxCard)
+    : [el('p', { className: 'muted', textContent: 'Nothing waiting.' })]));
 }
 
 // The sign-up page until there is a workspace, then the desk.
@@ -262,13 +356,19 @@ $('sign-out').onclick = () => run(async () => {
   current = null;
   $('search').value = '';
   $('open-only').checked = false;
-  for (const id of ['loads', 'load', 'audit', 'stats']) $(id).replaceChildren(); // nothing left behind
+  inbox = [];
+  for (const id of ['inbox-list', 'intake-address', 'loads', 'load', 'audit', 'stats']) $(id).replaceChildren(); // nothing left behind
   await start();
 });
 // Pick up what teammates did while this tab was in the background.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && team && !document.querySelector('#load .form')?.closest('details').open) {
-    run(async () => { board = await rpc('hy_get_board', { p_session: session }); render(); });
+    run(async () => {
+      board = await rpc('hy_get_board', { p_session: session });
+      render();
+      // Leave a half-checked emailed document alone.
+      if (team.intake && !document.querySelector('#inbox-list .form')) await mail();
+    });
   }
 });
 $('apply').onsubmit = (event) => {
@@ -292,6 +392,13 @@ $('apply').onsubmit = (event) => {
     scrollTo(0, 0);
   });
 };
+$('refresh-mail').onclick = () => run(mail);
+$('copy-address').onclick = () => run(async () => {
+  try {
+    await navigator.clipboard.writeText(intakeAddress());
+    $('message').textContent = 'Address copied. Forward load paperwork to it.';
+  } catch { $('message').textContent = `Forward load paperwork to ${intakeAddress()}`; }
+});
 $('invite').onclick = () => run(async () => {
   const link = `${location.origin}/?team=${team.invite}`;
   try {

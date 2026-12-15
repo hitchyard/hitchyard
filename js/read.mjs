@@ -1,4 +1,4 @@
-// Gets the text out of a PDF or photo inside the browser. The file is never uploaded.
+// Gets the text out of a PDF or photo inside the browser. Nothing is sent anywhere here.
 // The libraries are served from /vendor and only loaded when a file is picked.
 const vendor = new URL('../vendor/', import.meta.url).href;
 const MAX_PAGES = 3;
