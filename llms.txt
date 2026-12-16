@@ -2,7 +2,8 @@
 
 > Catch missing PODs, rate and weight mismatches and late deliveries on freight loads, with your team approving each fix. Free 30-day pilot.
 
-Website and pilot sign-up: https://hitchyard.com/
+Website and Broker Ops Desk application: https://hitchyard.com/
+Exception manager pilot sign-up: https://hitchyard.com/pilot
 
 ## Common questions
 
@@ -28,4 +29,4 @@ No. It suggests a fix and records your team’s decision. It never sends a messa
 Nothing. The 30-day pilot is free for our first design partners, with no payment or billing setup to start.
 
 ## The Broker Ops Desk
-A free peer group for independent freight brokers run by Hitchyard, with a monthly Freight Ops Roundtable. Apply at https://hitchyard.com/ops-desk . Joining does not require using Hitchyard software.
+A free peer group for independent freight brokers run by Hitchyard, with a monthly Freight Ops Roundtable. Apply at https://hitchyard.com/ . Joining does not require using Hitchyard software.
