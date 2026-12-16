@@ -87,7 +87,7 @@ async function signups() {
     ...network.map((a) => el('div', { className: 'signup' },
       el('strong', { textContent: `${a.company} · Ops Desk application` }),
       el('div', {}, `${a.name}, ${a.role} · `, el('a', { href: `mailto:${encodeURIComponent(a.email)}`, textContent: a.email })),
-      el('div', { className: 'muted', textContent: `${new Date(a.at).toLocaleString()} · ${a.challenge}` }))));
+      el('div', { className: 'muted', textContent: [new Date(a.at).toLocaleString(), a.challenge, a.details].filter(Boolean).join(' · ') }))));
 }
 
 const intakeAddress = () => `${team.intake}@${INTAKE_DOMAIN}`;

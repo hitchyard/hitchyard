@@ -13,7 +13,7 @@ $('network').onsubmit = async (event) => {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_name: f.person.value, p_email: f.email.value, p_company: f.company.value,
-        p_role: f.role.value, p_challenge: f.challenge.value, p_website: f.website.value }),
+        p_role: f.role.value, p_challenge: f.challenge.value, p_website: f.website.value, p_details: f.details.value }),
     });
     if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'Something went wrong. Please try again.');
     f.hidden = true;

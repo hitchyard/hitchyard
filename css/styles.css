@@ -81,6 +81,8 @@ label.check{flex-direction:row;align-items:center}
 #inbox-list{margin-top:12px}
 #inbox-list textarea{min-height:110px}
 #inbox strong{overflow-wrap:anywhere}
+.lead{font:400 1.2rem/1.4 Georgia,serif;color:var(--deep)}
+#network textarea{min-height:70px;font:inherit;width:100%}
 .trap{position:absolute;left:-9999px}
 .brand a{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
 .navlink{color:#fff;font-size:.85rem}

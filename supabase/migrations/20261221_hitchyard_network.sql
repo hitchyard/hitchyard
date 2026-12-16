@@ -6,7 +6,8 @@ create table public.hy_network_applications (
   email text not null,
   company text not null,
   role text not null,
-  challenge text not null
+  challenge text not null,
+  details text not null default ''
 );
 create unique index on public.hy_network_applications (lower(email));
 alter table public.hy_network_applications enable row level security;
@@ -14,7 +15,7 @@ revoke all on public.hy_network_applications from anon, authenticated;
 
 -- p_website is a hidden field real people leave empty; bots fill it in.
 create function public.hy_apply_network(p_name text, p_email text, p_company text, p_role text,
-  p_challenge text, p_website text default '') returns void
+  p_challenge text, p_website text default '', p_details text default '') returns void
 language plpgsql security definer set search_path = '' as $$
 declare n text := trim(coalesce(p_name,'')); e text := lower(trim(coalesce(p_email,'')));
   c text := trim(coalesce(p_company,'')); r text := trim(coalesce(p_role,''));
@@ -26,13 +27,14 @@ begin
   if char_length(r) not between 1 and 80 then raise exception 'Enter your role'; end if;
   if p_challenge is null or p_challenge not in ('Missing proof of delivery','Carrier fall-offs','Detention disputes',
      'Appointment delays','Shipment documentation','Other') then raise exception 'Choose your biggest challenge'; end if;
+  if char_length(trim(coalesce(p_details,''))) > 500 then raise exception 'Keep the details to 500 characters'; end if;
   perform pg_advisory_xact_lock(724004);
   if (select count(*) from public.hy_network_applications where at > now() - interval '1 hour') >= 60 then
     raise exception 'Applications are busy. Please try again in an hour.';
   end if;
   -- Applying twice looks the same to the person and saves nothing new.
-  insert into public.hy_network_applications (name, email, company, role, challenge)
-  values (n, e, c, r, p_challenge) on conflict do nothing;
+  insert into public.hy_network_applications (name, email, company, role, challenge, details)
+  values (n, e, c, r, p_challenge, trim(coalesce(p_details,''))) on conflict do nothing;
 end $$;
 
 create function public.hy_list_network() returns jsonb
@@ -45,7 +47,7 @@ begin
     from (select * from public.hy_network_applications order by id desc limit 300) a), '[]');
 end $$;
 
-revoke execute on function public.hy_apply_network(text,text,text,text,text,text), public.hy_list_network()
+revoke execute on function public.hy_apply_network(text,text,text,text,text,text,text), public.hy_list_network()
   from public, anon, authenticated;
-grant execute on function public.hy_apply_network(text,text,text,text,text,text) to anon, authenticated;
+grant execute on function public.hy_apply_network(text,text,text,text,text,text,text) to anon, authenticated;
 grant execute on function public.hy_list_network() to authenticated;
