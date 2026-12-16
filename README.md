@@ -60,9 +60,12 @@ Supabase, Authentication, Sign In / Providers, Email.
 ## Email intake
 
 Each team forwards paperwork to `<code>@hitchyard.com`. Resend receives it and calls
-`supabase/functions/receive-email` (verify_jwt off; it checks Resend's signature).
+`api/receive-email.mjs` on Vercel (it checks Resend signature).
 Files wait in `hy_inbox` until a member reads and files them, then the file is deleted.
 
 Setup: in Resend, add `hitchyard.com` with sending and receiving on, and a webhook for `email.received`
 pointing at `https://sdhwpzwbwtpkrfrcqxlw.supabase.co/functions/v1/receive-email`.
 In Supabase, set the function secrets `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET`.
+
+The receiver runs on Vercel at `https://hitchyard.com/api/receive-email`. Vercel environment variables:
+`RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`. The Supabase copy of the function is unused.
