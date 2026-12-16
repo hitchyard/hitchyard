@@ -1,6 +1,6 @@
 // Resend calls this when mail arrives at a team address (hitchyard.com/api/receive-email).
-// The logic is shared with the Supabase copy in supabase/functions/receive-email.
-import { handle } from '../supabase/functions/receive-email/handler.mjs';
+// The logic is a copy of supabase/functions/receive-email/handler.mjs (keep the two the same).
+import { handle } from './_email-handler.mjs';
 
 const env = () => ({ SUPABASE_URL: 'https://sdhwpzwbwtpkrfrcqxlw.supabase.co', ...process.env });
 
