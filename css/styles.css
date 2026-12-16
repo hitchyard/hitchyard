@@ -85,7 +85,9 @@ label.check{flex-direction:row;align-items:center}
 #network textarea{min-height:70px;font:inherit;width:100%}
 .trap{position:absolute;left:-9999px}
 .brand a{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
-.navlink{color:#fff;font-size:.85rem}
+.navlink{color:#fff;font-size:.85rem;text-decoration:none;padding:4px 2px;border-bottom:2px solid transparent}
+.navlink:hover{border-bottom-color:rgba(255,255,255,.5)}
+.navlink[aria-current="page"]{border-bottom-color:#fff;font-weight:600}
 .foot a{color:inherit}
 #network select,#network input{width:100%}
 .faq{max-width:720px;margin-top:34px}
