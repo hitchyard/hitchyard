@@ -1,4 +1,4 @@
-// Independent Freight Network application form. Saved by hy_apply_network.
+// Broker Ops Desk application form. Saved by hy_apply_network.
 const SUPABASE_URL = 'https://sdhwpzwbwtpkrfrcqxlw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__KZfPSQoMoen5PtPF1pRxQ_hg2LbzFF';
 const $ = (id) => document.getElementById(id);

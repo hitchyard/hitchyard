@@ -27,3 +27,5 @@ No. It suggests a fix and records your team’s decision. It never sends a messa
 ### How much does the pilot cost?
 Nothing. The 30-day pilot is free for our first design partners, with no payment or billing setup to start.
 
+## The Broker Ops Desk
+A free peer group for independent freight brokers run by Hitchyard, with a monthly Freight Ops Roundtable. Apply at https://hitchyard.com/ops-desk . Joining does not require using Hitchyard software.

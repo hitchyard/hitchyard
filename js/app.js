@@ -77,7 +77,7 @@ async function signups() {
   const rows = await rpc('hy_list_requests');
   // Absent until the network migration is applied.
   const network = await rpc('hy_list_network').catch(() => []);
-  $('signups').querySelector('summary').textContent = `Sign-ups (${rows.length}) · Network applications (${network.length})`;
+  $('signups').querySelector('summary').textContent = `Sign-ups (${rows.length}) · Ops Desk applications (${network.length})`;
   $('signup-list').replaceChildren(...(rows.length ? rows.map((r) => el('div', { className: 'signup' },
     el('strong', { textContent: `${r.company} · ${r.kind === 'full' ? 'wants full access' : 'new pilot'}` }),
     el('div', {}, `${r.name} · `, el('a', { href: `mailto:${encodeURIComponent(r.email)}`, textContent: r.email })),
@@ -85,7 +85,7 @@ async function signups() {
       r.loads_per_month != null && `${r.loads_per_month} loads a month`, r.note].filter(Boolean).join(' · ') })))
     : [el('p', { className: 'muted', textContent: 'No sign-ups yet.' })]),
     ...network.map((a) => el('div', { className: 'signup' },
-      el('strong', { textContent: `${a.company} · network application` }),
+      el('strong', { textContent: `${a.company} · Ops Desk application` }),
       el('div', {}, `${a.name}, ${a.role} · `, el('a', { href: `mailto:${encodeURIComponent(a.email)}`, textContent: a.email })),
       el('div', { className: 'muted', textContent: `${new Date(a.at).toLocaleString()} · ${a.challenge}` }))));
 }
