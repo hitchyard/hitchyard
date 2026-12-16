@@ -2,6 +2,8 @@
 const SUPABASE_URL = 'https://sdhwpzwbwtpkrfrcqxlw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__KZfPSQoMoen5PtPF1pRxQ_hg2LbzFF';
 const $ = (id) => document.getElementById(id);
+// Team invite links used to open the home page; send them to the pilot page.
+if (new URLSearchParams(location.search).has('team')) location.replace(`/pilot${location.search}`);
 
 $('network').onsubmit = async (event) => {
   event.preventDefault();

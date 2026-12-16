@@ -406,7 +406,7 @@ $('copy-address').onclick = () => run(async () => {
   } catch { $('message').textContent = `Forward load paperwork to ${intakeAddress()}`; }
 });
 $('invite').onclick = () => run(async () => {
-  const link = `${location.origin}/?team=${team.invite}`;
+  const link = `${location.origin}/pilot?team=${team.invite}`;
   try {
     await navigator.clipboard.writeText(link);
     $('message').textContent = 'Invite link copied. Anyone who has it can join your team, so send it only to teammates.';

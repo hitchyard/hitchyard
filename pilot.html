@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freight Exception Management for Brokers | Hitchyard</title>
+<meta name="description" content="Catch missing PODs, rate and weight mismatches and late deliveries on freight loads, with your team approving each fix. Free 30-day pilot.">
+<link rel="canonical" href="https://hitchyard.com/pilot">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hitchyard">
+<meta property="og:title" content="Freight Exception Management for Brokers | Hitchyard">
+<meta property="og:description" content="Catch missing PODs, rate and weight mismatches and late deliveries on freight loads, with your team approving each fix. Free 30-day pilot.">
+<meta property="og:url" content="https://hitchyard.com/pilot">
+<meta property="og:image" content="https://hitchyard.com/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://hitchyard.com/#org", "name": "Hitchyard", "url": "https://hitchyard.com/", "logo": "https://hitchyard.com/assets/apple-touch-icon.png"}, {"@type": "SoftwareApplication", "name": "Hitchyard", "url": "https://hitchyard.com/pilot", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "description": "Catch missing PODs, rate and weight mismatches and late deliveries on freight loads, with your team approving each fix. Free 30-day pilot.", "publisher": {"@id": "https://hitchyard.com/#org"}, "audience": {"@type": "BusinessAudience", "audienceType": "Freight brokers"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD", "description": "Free 30-day pilot for the first three design partners"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Hitchyard?", "acceptedAnswer": {"@type": "Answer", "text": "Hitchyard is freight exception management software for freight brokers. It checks the documents on each load, flags what is missing or does not match, suggests a fix and waits for a person to approve it."}}, {"@type": "Question", "name": "What freight problems does Hitchyard catch?", "acceptedAnswer": {"@type": "Answer", "text": "Missing or unsigned proof of delivery, missing bill of lading, late delivery against the appointment, carrier invoices that do not match the agreed rate, weight mismatches and documents attached to the wrong load."}}, {"@type": "Question", "name": "Which documents can it read?", "acceptedAnswer": {"@type": "Answer", "text": "Rate confirmations, bills of lading, carrier check-ins, proofs of delivery and carrier invoices, as a PDF, a photo or typed text. It works best with clearly printed English documents, and you check the fields before saving them."}}, {"@type": "Question", "name": "Does Hitchyard replace my TMS?", "acceptedAnswer": {"@type": "Answer", "text": "No. It works alongside the system you already use. It does not connect to a TMS yet. Your team forwards documents to a private Hitchyard email address or uploads them."}}, {"@type": "Question", "name": "Where do my files go?", "acceptedAnswer": {"@type": "Answer", "text": "A file you upload is read on your own device and is not sent to us. A file you email to your team’s address passes through our email provider and is stored on our servers until a team member files or deletes it. The fields you save are kept in your team’s private workspace."}}, {"@type": "Question", "name": "Does Hitchyard send anything to carriers or customers?", "acceptedAnswer": {"@type": "Answer", "text": "No. It suggests a fix and records your team’s decision. It never sends a message on its own."}}, {"@type": "Question", "name": "How much does the pilot cost?", "acceptedAnswer": {"@type": "Answer", "text": "Nothing. The 30-day pilot is free for our first design partners, with no payment or billing setup to start."}}]}]}</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#253746">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="top">
+  <p class="brand"><img src="assets/logo.svg" alt="" width="28" height="32">Hitchyard</p>
+  <div class="account">
+    <p class="pill" id="mode" hidden></p>
+    <button id="invite" type="button" hidden>Copy invite link</button>
+    <button id="full" type="button" hidden>Sign up for full access</button>
+    <a class="navlink" href="/">Ops Desk</a>
+    <button id="sign-in-open" type="button" hidden>Sign in</button>
+    <button id="sign-out" type="button" hidden>Sign out</button>
+  </div>
+</header>
+<main>
+  <form id="sign-in" class="panel" method="post" hidden>
+    <label>Email <input name="email" type="email" required autocomplete="username"></label>
+    <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+    <button>Sign in</button>
+  </form>
+  <div id="message" role="status" aria-live="polite"></div>
+  <section id="landing">
+    <div class="hero">
+      <p class="eyebrow">Freight exception management software for brokers</p>
+      <h1>Catch the load problem before it becomes a billing problem.</h1>
+      <p>Hitchyard checks the paperwork on each load, flags what is missing or does not match, suggests the fix and waits for your team to approve it. It works alongside the system you already use.</p>
+    </div>
+    <div class="columns">
+      <div>
+        <div class="panel">
+          <h2>What it catches</h2>
+          <ul>
+            <li>Missing or unsigned proof of delivery</li>
+            <li>Missing bill of lading</li>
+            <li>Late against the delivery appointment</li>
+            <li>Invoice that does not match the agreed rate</li>
+            <li>Weight that does not match</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h2>The pilot</h2>
+          <p class="price">Free <span>30-day pilot for our first three design partners</span></p>
+          <p>We set up one exception workflow around your rules. You get a private team workspace, document email and uploads, approvals and an audit log. No payment or billing setup to start.</p>
+          <p><strong>What we ask in return</strong></p>
+          <ul>
+            <li>Pick one type of problem to focus on</li>
+            <li>Try it with real documents, with names, prices and other sensitive details removed where you can</li>
+            <li>A 20-minute check-in each week</li>
+            <li>At day 30, tell us whether you would pay to keep it</li>
+          </ul>
+        </div>
+      </div>
+      <form id="apply" class="panel" method="post">
+        <h2 id="apply-title">Sign up for the pilot</h2>
+        <label class="new-team">Company <input name="company" required maxlength="80" autocomplete="organization"></label>
+        <label>Your name <input name="person" required maxlength="60" autocomplete="name"></label>
+        <div id="credentials">
+          <label>Work email <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+          <label>Password (8 characters or more) <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+        </div>
+        <label class="new-team">Loads per month (optional) <input name="loads" type="number" min="0" max="1000000"></label>
+        <label class="new-team">What goes wrong most often? (optional) <textarea name="note" maxlength="500"></textarea></label>
+        <button id="apply-button">Start the pilot</button>
+        <p class="muted new-team">You get access right away, with no charge for the pilot. We use these details only to run your pilot.</p>
+      </form>
+    </div>
+    <div class="faq">
+      <h2>Common questions</h2>
+      <h3>What is Hitchyard?</h3>
+      <p>Hitchyard is freight exception management software for freight brokers. It checks the documents on each load, flags what is missing or does not match, suggests a fix and waits for a person to approve it.</p>
+      <h3>What freight problems does Hitchyard catch?</h3>
+      <p>Missing or unsigned proof of delivery, missing bill of lading, late delivery against the appointment, carrier invoices that do not match the agreed rate, weight mismatches and documents attached to the wrong load.</p>
+      <h3>Which documents can it read?</h3>
+      <p>Rate confirmations, bills of lading, carrier check-ins, proofs of delivery and carrier invoices, as a PDF, a photo or typed text. It works best with clearly printed English documents, and you check the fields before saving them.</p>
+      <h3>Does Hitchyard replace my TMS?</h3>
+      <p>No. It works alongside the system you already use. It does not connect to a TMS yet. Your team forwards documents to a private Hitchyard email address or uploads them.</p>
+      <h3>Where do my files go?</h3>
+      <p>A file you upload is read on your own device and is not sent to us. A file you email to your team’s address passes through our email provider and is stored on our servers until a team member files or deletes it. The fields you save are kept in your team’s private workspace.</p>
+      <h3>Does Hitchyard send anything to carriers or customers?</h3>
+      <p>No. It suggests a fix and records your team’s decision. It never sends a message on its own.</p>
+      <h3>How much does the pilot cost?</h3>
+      <p>Nothing. The 30-day pilot is free for our first design partners, with no payment or billing setup to start.</p>
+    </div>
+  </section>
+  <section id="app" hidden>
+    <details id="signups" class="panel" hidden>
+      <summary></summary>
+      <div id="signup-list"></div>
+    </details>
+    <dl id="stats"></dl>
+    <details id="inbox" class="panel">
+      <summary id="inbox-title">Emailed documents</summary>
+      <p>Forward load paperwork (PDF or photo) to <strong id="intake-address"></strong>. Anyone with this address can send files here, so share it only with people who send you paperwork.</p>
+      <div class="actions"><button id="copy-address" type="button" class="quiet">Copy address</button><button id="refresh-mail" type="button" class="quiet">Check for new mail</button></div>
+      <div id="inbox-list"></div>
+    </details>
+    <div class="desk">
+      <aside>
+        <h2>Loads</h2>
+        <input id="search" type="search" placeholder="Search loads" aria-label="Search by load number, lane or carrier">
+        <label class="check"><input id="open-only" type="checkbox"> Open problems only</label>
+        <nav id="loads" aria-label="Loads"></nav>
+        <details class="panel">
+          <summary>Add your own load</summary>
+          <form id="new-load">
+            <label>Load number <input name="ref" required maxlength="20"></label>
+            <label>Lane <input name="lane" required maxlength="80" placeholder="Origin to destination"></label>
+            <label>Carrier <input name="carrier" required maxlength="60"></label>
+            <button>Add load</button>
+          </form>
+        </details>
+      </aside>
+      <div id="load"></div>
+      <div class="side">
+        <label class="panel">Reviewing as <input id="name" maxlength="60" placeholder="Your name"></label>
+        <section class="panel">
+          <h2>Audit log</h2>
+          <ol id="audit"></ol>
+          <button id="export" type="button" class="quiet">Download full log (CSV)</button>
+        </section>
+      </div>
+    </div>
+  </section>
+  <p class="muted foot">Not ready for a product pilot? <a href="/">Join the Broker Ops Desk</a>, a free peer group for independent freight brokers.</p>
+  <p class="muted foot">Hitchyard never sends anything to carriers or customers on its own.</p>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
