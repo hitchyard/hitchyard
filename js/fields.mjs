@@ -29,6 +29,16 @@ export function dateTime(s) {
   return `${String(y).length === 2 ? `20${y}` : y}-${pad(m)}-${pad(d)} ${pad(h)}:${t[2] || '00'}`;
 }
 
+// A starting choice only; the person confirms it before filing.
+export function guessType(s) {
+  const t = s.toLowerCase().replace(/[_.-]+/g, ' ');
+  if (/rate ?con|rate confirmation/.test(t)) return 'rate_confirmation';
+  if (/\bpod\b|proof of delivery|delivery receipt/.test(t)) return 'pod';
+  if (/\bbol\b|\bb\/l\b|bill of lading/.test(t)) return 'bol';
+  if (/invoice/.test(t)) return 'invoice';
+  return '';
+}
+
 // First line matching a label, trying the most specific label first.
 function after(lines, labels, value) {
   for (const label of labels) {

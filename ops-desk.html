@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Broker Ops Desk: Peer Group for Independent Freight Brokers | Hitchyard</title>
+<meta name="description" content="A free peer group for independent freight brokers fixing daily shipment delays, missing PODs, detention disputes and carrier fall-offs. Monthly Freight Ops Roundtable and practical playbooks.">
+<link rel="canonical" href="https://hitchyard.com/ops-desk">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hitchyard">
+<meta property="og:title" content="The Broker Ops Desk | Hitchyard">
+<meta property="og:description" content="A free peer group for independent freight brokers: monthly Freight Ops Roundtable, real fixes for missing PODs, carrier fall-offs and detention disputes.">
+<meta property="og:url" content="https://hitchyard.com/ops-desk">
+<meta property="og:image" content="https://hitchyard.com/assets/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#253746">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="top">
+  <p class="brand"><a href="/"><img src="assets/logo.svg" alt="" width="28" height="32">Hitchyard</a></p>
+  <div class="account"><a class="navlink" href="/">Pilot</a></div>
+</header>
+<main>
+  <div id="message" role="status" aria-live="polite"></div>
+  <div class="hero">
+    <p class="eyebrow">By Hitchyard</p>
+    <h1>The Broker Ops Desk</h1>
+    <p class="lead">Independent freight brokers. Real operational problems. Better ways to work.</p>
+    <p>A peer group for independent freight brokers fixing daily shipment delays, missing PODs, detention disputes and carrier fall-offs. Swap what actually works, with people who run the same kind of desk. It is a peer community, not a software support desk.</p>
+  </div>
+  <div class="columns">
+    <div class="panel">
+      <h2>What members get</h2>
+      <ul>
+        <li>A monthly 45-minute Freight Ops Roundtable: one real problem at a time, how people handle it today</li>
+        <li>Plain-English playbooks and checklists, such as a missing POD checklist</li>
+        <li>Introductions to other independent brokers</li>
+        <li>Ideas for protecting margin and keeping loads moving</li>
+      </ul>
+      <p>Joining is free, and you do not need to use any Hitchyard software. Hitchyard is the freight exception tool behind the Ops Desk. Trying the Hitchyard pilot is separate and entirely optional.</p>
+      <p><a href="/">Looking for the product pilot instead?</a></p>
+    </div>
+    <form id="network" class="panel" method="post">
+      <h2 id="network-title">Apply to join</h2>
+      <label>Full name <input name="person" required maxlength="80" autocomplete="name"></label>
+      <label>Work email <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+      <label>Company or brokerage <input name="company" required maxlength="100" autocomplete="organization"></label>
+      <label>Professional role <input name="role" required maxlength="80" autocomplete="organization-title"></label>
+      <label>Biggest operational problem your brokerage deals with regularly
+        <select name="challenge" required>
+          <option value="">Choose one</option>
+          <option>Missing proof of delivery</option>
+          <option>Carrier fall-offs</option>
+          <option>Detention disputes</option>
+          <option>Appointment delays</option>
+          <option>Shipment documentation</option>
+          <option>Other</option>
+        </select>
+      </label>
+      <label>Tell us more (optional) <textarea name="details" maxlength="500"></textarea></label>
+      <label class="trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+      <button id="network-button">Apply to join</button>
+      <p class="muted">We use these details only to run the Ops Desk and invite you to roundtables.</p>
+    </form>
+  </div>
+  <div id="thanks" class="panel ok" hidden>
+    <h2>Application received</h2>
+    <p>Thank you. We review each application personally and will email you with the next roundtable details.</p>
+  </div>
+  <p class="muted foot"><a href="/">Hitchyard</a> · Hitchyard never sends anything to carriers or customers on its own.</p>
+</main>
+<script type="module" src="js/network.js"></script>
+</body>
+</html>

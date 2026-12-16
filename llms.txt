@@ -16,14 +16,16 @@ Missing or unsigned proof of delivery, missing bill of lading, late delivery aga
 Rate confirmations, bills of lading, carrier check-ins, proofs of delivery and carrier invoices, as a PDF, a photo or typed text. It works best with clearly printed English documents, and you check the fields before saving them.
 
 ### Does Hitchyard replace my TMS?
-No. It works alongside the system you already use. It does not connect to a TMS or an email inbox yet, so your team uploads the documents.
+No. It works alongside the system you already use. It does not connect to a TMS yet. Your team forwards documents to a private Hitchyard email address or uploads them.
 
 ### Where do my files go?
-A PDF or photo is read on your own device and the file is not uploaded. The fields you save are kept in your team’s private workspace.
+A file you upload is read on your own device and is not sent to us. A file you email to your team’s address passes through our email provider and is stored on our servers until a team member files or deletes it. The fields you save are kept in your team’s private workspace.
 
 ### Does Hitchyard send anything to carriers or customers?
 No. It suggests a fix and records your team’s decision. It never sends a message on its own.
 
 ### How much does the pilot cost?
-Nothing. The 30-day pilot is free for our first design partners, with no card needed.
+Nothing. The 30-day pilot is free for our first design partners, with no payment or billing setup to start.
 
+## The Broker Ops Desk
+A free peer group for independent freight brokers run by Hitchyard, with a monthly Freight Ops Roundtable. Apply at https://hitchyard.com/ops-desk . Joining does not require using Hitchyard software.

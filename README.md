@@ -56,3 +56,13 @@ Supabase, Authentication, Sign In / Providers, Email.
   password reset until an email sender is connected. 
 - The audit log is append-only through the app; a database administrator can still alter it.
 - Nothing is emailed or written to a TMS. Approval records the decision only.
+
+## Email intake
+
+Each team forwards paperwork to `<code>@in.hitchyard.com`. Resend receives it and calls
+`supabase/functions/receive-email` (verify_jwt off; it checks Resend's signature).
+Files wait in `hy_inbox` until a member reads and files them, then the file is deleted.
+
+Setup: in Resend, add `in.hitchyard.com` with receiving on, and a webhook for `email.received`
+pointing at `https://sdhwpzwbwtpkrfrcqxlw.supabase.co/functions/v1/receive-email`.
+In Supabase, set the function secrets `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET`.
