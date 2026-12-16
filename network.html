@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Independent Freight Network for Freight Brokers | Hitchyard</title>
+<meta name="description" content="A professional network for independent freight brokers and logistics professionals: a monthly Freight Ops Roundtable, practical resources and peer connections. Free to join.">
+<link rel="canonical" href="https://hitchyard.com/network">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hitchyard">
+<meta property="og:title" content="Independent Freight Network | Hitchyard">
+<meta property="og:description" content="A monthly Freight Ops Roundtable and peer connections for independent freight brokers and logistics professionals.">
+<meta property="og:url" content="https://hitchyard.com/network">
+<meta property="og:image" content="https://hitchyard.com/assets/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#253746">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="top">
+  <p class="brand"><a href="/"><img src="assets/logo.svg" alt="" width="28" height="32">Hitchyard</a></p>
+  <div class="account"><a class="navlink" href="/">Pilot</a></div>
+</header>
+<main>
+  <div id="message" role="status" aria-live="polite"></div>
+  <div class="hero">
+    <p class="eyebrow">Independent Freight Network</p>
+    <h1>Better Connections. Better Freight Operations.</h1>
+    <p>A professional network for independent freight brokers and logistics professionals to connect, exchange practical knowledge, discuss operational challenges, and build valuable industry relationships.</p>
+  </div>
+  <div class="columns">
+    <div class="panel">
+      <h2>What members get</h2>
+      <ul>
+        <li>A monthly 45-minute Freight Ops Roundtable, one real operational problem at a time</li>
+        <li>Practical operational discussions and shared resources</li>
+        <li>Professional connections and peer introductions</li>
+        <li>Useful checklists and operational insights</li>
+      </ul>
+      <p>Joining is free, and you do not need to use any Hitchyard software. Trying the Hitchyard pilot is separate and entirely optional.</p>
+      <p><a href="/">Looking for the product pilot instead?</a></p>
+    </div>
+    <form id="network" class="panel" method="post">
+      <h2 id="network-title">Apply to join</h2>
+      <label>Full name <input name="person" required maxlength="80" autocomplete="name"></label>
+      <label>Work email <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+      <label>Company or brokerage <input name="company" required maxlength="100" autocomplete="organization"></label>
+      <label>Professional role <input name="role" required maxlength="80" autocomplete="organization-title"></label>
+      <label>Biggest operational challenge
+        <select name="challenge" required>
+          <option value="">Choose one</option>
+          <option>Missing proof of delivery</option>
+          <option>Carrier fall-offs</option>
+          <option>Detention disputes</option>
+          <option>Appointment delays</option>
+          <option>Shipment documentation</option>
+          <option>Other</option>
+        </select>
+      </label>
+      <label class="trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+      <button id="network-button">Apply to join</button>
+      <p class="muted">We use these details only to run the network and invite you to roundtables.</p>
+    </form>
+  </div>
+  <div id="thanks" class="panel ok" hidden>
+    <h2>Application received</h2>
+    <p>Thank you. We review each application personally and will email you with the next roundtable details.</p>
+  </div>
+  <p class="muted foot"><a href="/">Hitchyard</a> · Hitchyard never sends anything to carriers or customers on its own.</p>
+</main>
+<script type="module" src="js/network.js"></script>
+</body>
+</html>
