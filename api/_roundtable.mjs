@@ -12,7 +12,7 @@ export const settings = (env) => ({
   admin: env.ADMIN_EMAIL || 'hitchyard@gmail.com',
   site: (env.SITE_URL || 'https://hitchyard.com').replace(/\/$/, ''),
 });
-async function rpc(c, send, fn, args = {}, service = false) {
+export async function rpc(c, send, fn, args = {}, service = false) {
   const key = service ? c.serviceKey : c.anon;
   const res = await send(`${c.url}/rest/v1/rpc/${fn}`, { method: 'POST',
     headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
@@ -20,14 +20,14 @@ async function rpc(c, send, fn, args = {}, service = false) {
   if (!res.ok) throw Object.assign(new Error(data?.message || `${fn} failed (${res.status})`), { status: res.status });
   return data;
 }
-async function mail(c, send, messages) {
+export async function mail(c, send, messages) {
   if (!c.mailKey || !messages.length) return false;
   const res = await send('https://api.resend.com/emails/batch', { method: 'POST',
     headers: { Authorization: `Bearer ${c.mailKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(messages.map((m) => ({ from: c.mailFrom, reply_to: c.admin, ...m }))) });
   return res.ok;
 }
-const first = (n) => String(n).trim().split(/\s+/)[0].slice(0, 40);
+export const first = (n) => String(n).trim().split(/\s+/)[0].slice(0, 40);
 export const whenText = (iso) => new Date(iso).toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Denver' }) + ' Mountain time';
 const sign = '\nThe Broker Ops Desk, by Hitchyard\nReply to this email if you would like to stop hearing from us.\n';
 

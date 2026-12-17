@@ -18,6 +18,7 @@ $('register').onsubmit = async (event) => {
       body: JSON.stringify({ name: f.person.value, email: f.email.value, company: f.company.value, role: f.role.value, challenge: f.challenge.value, website: f.website.value, details: refNote() }) });
     const out = await res.json().catch(() => null);
     if (!res.ok) throw new Error(out?.message || 'Something went wrong. Please try again.');
+    if (f.subscribe.checked) fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: f.person.value, email: f.email.value, source: 'roundtable' }) }).catch(() => {});
     f.hidden = true; $('thanks').hidden = false;
     $('thanks-title').textContent = out.registered ? 'You are registered' : 'Application received';
     $('thanks-text').textContent = out.registered ? `${out.roundtable.title}, ${fmt(out.roundtable.starts_at)}. We emailed the details.` : 'The next date is not set yet. We will email you when it is.';
