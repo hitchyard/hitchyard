@@ -23,53 +23,43 @@
   <p class="brand"><a href="/"><img src="assets/logo.svg" alt="" width="28" height="32">Hitchyard</a></p>
   <div class="account"><a class="navlink" href="/" aria-current="page">Ops Desk</a><a class="navlink" href="/pilot">Exception Manager</a></div>
 </header>
-<main>
+<main class="lp">
   <div id="message" role="status" aria-live="polite"></div>
   <div class="hero">
     <h1>The Broker Ops Desk</h1>
-    <p class="lead">Independent freight brokers. Real operational problems. Better ways to work.</p>
-    <p>A peer group for independent freight brokers fixing daily shipment delays, missing PODs, detention disputes and carrier fall-offs. Swap what actually works, with people who run the same kind of desk. It is a peer community, not a software support desk.</p>
+    <p class="lead">A free peer group for independent freight brokers.</p>
+    <a class="cta" href="#network">Apply to join</a>
   </div>
-  <div class="columns">
-    <div class="panel">
-      <h2>What members get</h2>
-      <ul>
-        <li>A monthly 45-minute Freight Ops Roundtable: one real problem at a time, how people handle it today</li>
-        <li>Plain-English playbooks and checklists, such as a missing POD checklist</li>
-        <li>Introductions to other independent brokers</li>
-        <li>Ideas for protecting margin and keeping loads moving</li>
-      </ul>
-      <p>Joining is free, and you do not need to use any Hitchyard software. Hitchyard is the freight exception tool behind the Ops Desk. Trying the Hitchyard pilot is separate and entirely optional.</p>
-      <p><a href="/pilot">Looking for the Hitchyard exception manager pilot instead?</a></p>
-    </div>
-    <form id="network" class="panel" method="post">
-      <h2 id="network-title">Apply to join</h2>
-      <label>Full name <input name="person" required maxlength="80" autocomplete="name"></label>
-      <label>Work email <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
-      <label>Company or brokerage <input name="company" required maxlength="100" autocomplete="organization"></label>
-      <label>Professional role <input name="role" required maxlength="80" autocomplete="organization-title"></label>
-      <label>Biggest operational problem your brokerage deals with regularly
-        <select name="challenge" required>
-          <option value="">Choose one</option>
-          <option>Missing proof of delivery</option>
-          <option>Carrier fall-offs</option>
-          <option>Detention disputes</option>
-          <option>Appointment delays</option>
-          <option>Shipment documentation</option>
-          <option>Other</option>
-        </select>
-      </label>
-      <label>Tell us more (optional) <textarea name="details" maxlength="500"></textarea></label>
-      <label class="trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
-      <button id="network-button">Apply to join</button>
-      <p class="muted">We use these details only to run the Ops Desk and invite you to roundtables.</p>
-    </form>
+  <div class="tiles">
+    <div class="tile"><h3>Roundtable</h3><p>One real problem a month. 45 minutes.</p></div>
+    <div class="tile"><h3>Playbooks</h3><p>Plain checklists that work.</p></div>
+    <div class="tile"><h3>Peers</h3><p>Brokers who run your kind of desk.</p></div>
   </div>
-  <div id="thanks" class="panel ok" hidden>
+  <form id="network" class="panel signup-card" method="post">
+    <h2 id="network-title">Apply to join</h2>
+    <label>Full name <input name="person" required maxlength="80" autocomplete="name"></label>
+    <label>Work email <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+    <label>Company or brokerage <input name="company" required maxlength="100" autocomplete="organization"></label>
+    <label>Role <input name="role" required maxlength="80" autocomplete="organization-title"></label>
+    <label>Biggest daily problem
+      <select name="challenge" required>
+        <option value="">Choose one</option>
+        <option>Missing proof of delivery</option>
+        <option>Carrier fall-offs</option>
+        <option>Detention disputes</option>
+        <option>Appointment delays</option>
+        <option>Shipment documentation</option>
+        <option>Other</option>
+      </select>
+    </label>
+    <label>Anything else? (optional) <textarea name="details" maxlength="500"></textarea></label>
+    <label class="trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+    <button id="network-button">Apply to join</button>
+  </form>
+  <div id="thanks" class="panel thanks-card" hidden>
     <h2>Application received</h2>
-    <p>Thank you. We review each application personally and will email you with the next roundtable details.</p>
+    <p>Thank you. We will email you the next roundtable details.</p>
   </div>
-  <p class="muted foot"><a href="/">Hitchyard</a> · Hitchyard never sends anything to carriers or customers on its own.</p>
 </main>
 <script type="module" src="js/network.js"></script>
 </body>

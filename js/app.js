@@ -341,7 +341,7 @@ function account() {
     label.hidden = Boolean(invite);
     for (const input of label.querySelectorAll('input, textarea')) input.disabled = Boolean(invite);
   }
-  $('apply-title').textContent = invite ? "Join your team" : 'Sign up for the pilot';
+  $('apply-title').textContent = invite ? "Join your team" : 'Start the free pilot';
   $('apply-button').textContent = invite ? 'Join' : 'Start the pilot';
   if (!team) return;
   $('mode').textContent = team.full ? `${team.team} · full access`
