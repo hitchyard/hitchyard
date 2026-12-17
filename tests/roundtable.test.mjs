@@ -21,6 +21,12 @@ test('registering sends a confirmation to the person and a notice to the owner, 
   assert.deepEqual(mail[1].to, ['owner@b.test']);
   assert.ok(calls.find((c) => c[0].includes('hy_registration_mark')));
 });
+test('with confirmations switched off the person gets no email but the owner is still told', async () => {
+  const { send, calls } = fake({ hy_register_roundtable: { ...reg, confirm: false } });
+  await register(req(form), env, send);
+  const mail = calls.find((c) => c[0].includes('emails/batch'))[1];
+  assert.equal(mail.length, 1); assert.deepEqual(mail[0].to, ['owner@b.test']);
+});
 test('registering again sends no new email', async () => {
   const { send, calls } = fake({ hy_register_roundtable: { ...reg, new_application: false, already: true } });
   await register(req(form), env, send);

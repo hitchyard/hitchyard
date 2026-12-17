@@ -44,7 +44,8 @@ export async function register(request, env, send = fetch) {
   const email = s(b.email).trim().toLowerCase(), name = s(b.name).trim();
   const out = [];
   if (r?.new_application || (r?.registered && !r?.already)) {
-    if (r.registered) {
+    if (r.confirm === false) { /* confirmation emails are switched off; the owner is still told */ }
+    else if (r.registered) {
       out.push({ to: [email], subject: `You are registered: ${r.roundtable.title}`,
         text: `Hi ${first(name)},\n\nYou are registered for the ${r.roundtable.title}.\n\nWhen: ${whenText(r.roundtable.starts_at)}\n${r.roundtable.link ? `Join: ${r.roundtable.link}\n` : 'We will email the join link before the meeting.\n'}\nIt is a 45-minute conversation about one real operational problem. You said your biggest problem is: ${s(b.challenge)}. Come ready to share how you handle it today.\n\nWe will send a reminder the day before.\n${sign}` });
     } else {
