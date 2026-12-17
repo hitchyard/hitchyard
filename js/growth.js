@@ -11,7 +11,9 @@ const CATEGORIES = { education: 'Freight education', operations: 'Operational ch
   announcement: 'Announcement', poll: 'Question or poll', product: 'Hitchyard insight', invitation: 'Roundtable invitation' };
 const STATUSES = { identified: 'Identified', invited: 'Invited', interested: 'Interested', applied: 'Applied', member: 'Member', not_interested: 'Not interested' };
 const POST_STATUS = { draft: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected', publishing: 'Publishing', published: 'Published', failed: 'Failed' };
-let data;
+let data, discovery;
+const PROBLEMS = { carrier_fall_offs: 'Carrier fall-offs', detention_disputes: 'Detention disputes', missing_paperwork: 'Missing paperwork', missed_pickups: 'Missed pickups', shipment_delays: 'Shipment delays', exception_communication: 'Exception communication and follow-up', other: 'Other' };
+const INTEREST = { unknown: 'Not discussed', yes: 'Would test', maybe: 'Maybe', no: 'No' };
 
 function el(tag, props = {}, ...kids) {
   const node = Object.assign(document.createElement(tag), props);
@@ -52,7 +54,9 @@ async function load() {
   $('sign-in').hidden = true;
   $('app').hidden = false;
   $('sign-out').hidden = false;
-  stats(); linkedin(); posts(); prospects();
+  // Discovery arrives in a separate database update; the rest of the page works without it.
+  try { discovery = await rpc('hy_discovery'); } catch { discovery = null; }
+  stats(); due(); linkedin(); posts(); prospects(); interviews();
 }
 
 function stats() {
@@ -204,3 +208,45 @@ if (result) {
   say({ connected: 'LinkedIn connected. Approved, scheduled posts will now publish automatically.', declined: 'LinkedIn access was not approved.', failed: 'LinkedIn did not accept the connection. Check that the app is approved for the Community Management API and that you are an admin of the page.', unavailable: 'LinkedIn is not set up yet in Vercel.' }[result] || '');
 }
 if (auth.signedIn()) { $('sign-in').hidden = true; load().catch((e) => { say(/Not allowed/.test(e.message) ? 'This page is for the Hitchyard owner.' : e.message); $('sign-in').hidden = false; $('app').hidden = true; }); }
+
+// ---- follow-ups and customer discovery ----
+function due() {
+  const today = new Date().toISOString().slice(0, 10), items = [];
+  for (const p of data.prospects) if (p.follow_up && p.follow_up <= today && !['member', 'not_interested'].includes(p.status)) items.push([p.follow_up, `${p.name}${p.company ? `, ${p.company}` : ''} (${STATUSES[p.status]})`, p.notes]);
+  for (const i of discovery?.interviews || []) if (i.follow_up && i.follow_up <= today) items.push([i.follow_up, `Interview: ${i.who}${i.company ? `, ${i.company}` : ''}`, i.follow_up_note]);
+  items.sort();
+  $('due').hidden = !items.length;
+  $('due-list').replaceChildren(...items.map(([d, t, n]) => el('p', {}, el('strong', { textContent: t }), ` · due ${d}`, n ? el('span', { className: 'muted', textContent: ` · ${n}` }) : '')));
+}
+
+function interviews() {
+  if (!discovery) { $('discovery-note').textContent = 'Customer discovery needs one more database update. It will appear here once it is added.'; $('problems').replaceChildren(); $('interviews').replaceChildren(); return; }
+  const s = discovery.summary;
+  $('discovery-note').textContent = `${s.interviews} interviews · ${s.want_to_test} would test a solution · ${s.maybe} maybe. Community membership is not product interest; record it here per interview.`;
+  $('problems').replaceChildren(...(discovery.problems.length
+    ? [el('h3', { textContent: 'Problems that keep coming up' }), ...discovery.problems.map((p) => el('p', {}, el('strong', { textContent: PROBLEMS[p.problem] }), ` · ${p.interviews} interview${p.interviews === 1 ? '' : 's'}, ${p.often} daily or weekly`))]
+    : []));
+  $('interviews').replaceChildren(...discovery.interviews.map((i) => {
+    const interest = el('select', {}, ...Object.entries(INTEREST).map(([k, v]) => el('option', { value: k, textContent: v, selected: k === i.test_interest })));
+    const follow = el('input', { type: 'date', value: i.follow_up || '' }), note = el('input', { value: i.follow_up_note || '', maxLength: 500 });
+    const notes = el('textarea', { value: i.notes || '', maxLength: 2000, style: 'min-height:56px' });
+    const save = act(() => rpc('hy_save_interview', { p: { ...i, test_interest: interest.value, follow_up: follow.value || null, follow_up_note: note.value, notes: notes.value } }));
+    const line = (k, v) => v ? el('p', {}, el('strong', { textContent: `${k}: ` }), v) : '';
+    return el('details', { className: 'panel' },
+      el('summary', {}, el('strong', { textContent: i.who }), ` ${i.company || ''} · ${i.interviewed_on} · ${INTEREST[i.test_interest]}`),
+      line('Company', i.company_profile), line('Problems', i.problems.map((p) => PROBLEMS[p]).join(', ')), line('How often', i.frequency),
+      line('Handles it today', i.current_solutions), line('Cost', i.impact), line('Software and process', i.software),
+      el('div', { className: 'form' }, el('label', {}, 'Would they test a solution?', interest), el('label', {}, 'Follow up on', follow),
+        el('label', {}, 'Follow-up needed', note), el('label', {}, 'Notes', notes),
+        el('div', { className: 'actions' }, el('button', { type: 'button', textContent: 'Save', onclick: save }),
+          el('button', { type: 'button', className: 'quiet', textContent: 'Delete', onclick: act(async () => { if (confirm(`Delete the interview with ${i.who}?`)) await rpc('hy_delete_interview', { p_id: i.id }); }) }))));
+  }));
+}
+const boxes = $('problem-boxes');
+for (const [k, v] of Object.entries(PROBLEMS)) boxes.append(el('label', { className: 'check' }, el('input', { type: 'checkbox', value: k }), ` ${v}`));
+$('new-interview').onsubmit = (e) => { e.preventDefault(); const f = e.target; act(async () => {
+  await rpc('hy_save_interview', { p: { who: f.who.value, company: f.company.value, company_profile: f.company_profile.value, interviewed_on: f.interviewed_on.value || null,
+    problems: [...boxes.querySelectorAll('input:checked')].map((x) => x.value), frequency: f.frequency.value, current_solutions: f.current_solutions.value,
+    impact: f.impact.value, software: f.software.value, test_interest: f.test_interest.value, follow_up: f.follow_up.value || null,
+    follow_up_note: f.follow_up_note.value, notes: f.notes.value } });
+  f.reset(); })(); };

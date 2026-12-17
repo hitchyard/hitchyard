@@ -30,6 +30,11 @@
   <section id="app" hidden>
     <dl id="stats"></dl>
 
+    <section class="panel" id="due" hidden>
+      <h2>Follow up today</h2>
+      <div id="due-list"></div>
+    </section>
+
     <section class="panel" id="linkedin">
       <h2>LinkedIn</h2>
       <div id="linkedin-body"></div>
@@ -71,6 +76,31 @@
         <input id="csv" type="file" accept=".csv,text/csv">
       </details>
       <div id="prospects"></div>
+    </section>
+    <section class="panel">
+      <h2>Customer discovery</h2>
+      <p id="discovery-note" class="muted"></p>
+      <div id="problems"></div>
+      <details>
+        <summary>Log an interview</summary>
+        <form id="new-interview" class="form">
+          <label>Who you spoke with <input name="who" required maxlength="80"></label>
+          <label>Company <input name="company" maxlength="100"></label>
+          <label>Company profile (size, type of freight, how many people) <textarea name="company_profile" maxlength="500"></textarea></label>
+          <label>Interview date <input name="interviewed_on" type="date"></label>
+          <fieldset id="problem-boxes"><legend class="muted">Problems they described</legend></fieldset>
+          <label>How often <select name="frequency"><option value="daily">Daily</option><option value="weekly" selected>Weekly</option><option value="monthly">Monthly</option><option value="rarely">Rarely</option></select></label>
+          <label>How they handle it today <textarea name="current_solutions" maxlength="1000"></textarea></label>
+          <label>What it costs them (time or money) <textarea name="impact" maxlength="1000"></textarea></label>
+          <label>Software and process they use <input name="software" maxlength="500"></label>
+          <label>Would they test a solution? <select name="test_interest"><option value="unknown">Not discussed</option><option value="yes">Yes</option><option value="maybe">Maybe</option><option value="no">No</option></select></label>
+          <label>Follow up on <input name="follow_up" type="date"></label>
+          <label>Follow-up needed <input name="follow_up_note" maxlength="500"></label>
+          <label>Notes <textarea name="notes" maxlength="2000"></textarea></label>
+          <button>Save interview</button>
+        </form>
+      </details>
+      <div id="interviews"></div>
     </section>
   </section>
 </main>
