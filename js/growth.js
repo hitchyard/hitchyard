@@ -11,7 +11,7 @@ const CATEGORIES = { education: 'Freight education', operations: 'Operational ch
   announcement: 'Announcement', poll: 'Question or poll', product: 'Hitchyard insight', invitation: 'Roundtable invitation' };
 const STATUSES = { identified: 'Identified', invited: 'Invited', interested: 'Interested', applied: 'Applied', member: 'Member', not_interested: 'Not interested' };
 const POST_STATUS = { draft: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected', publishing: 'Publishing', published: 'Published', failed: 'Failed' };
-let data, discovery, dash, rounds, articles, histories = {};
+let data, discovery, dash, rounds, articles, automation, histories = {};
 const PROBLEMS = { carrier_fall_offs: 'Carrier fall-offs', detention_disputes: 'Detention disputes', missing_paperwork: 'Missing paperwork', missed_pickups: 'Missed pickups', shipment_delays: 'Shipment delays', exception_communication: 'Exception communication and follow-up', other: 'Other' };
 const INTEREST = { unknown: 'Not discussed', yes: 'Would test', maybe: 'Maybe', no: 'No' };
 
@@ -58,7 +58,8 @@ async function load() {
   try { discovery = await rpc('hy_discovery'); } catch { discovery = null; }
   try { dash = await rpc('hy_dashboard'); rounds = await rpc('hy_roundtables'); } catch { dash = null; rounds = null; }
   try { articles = await rpc('hy_articles_list'); } catch { articles = null; }
-  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList();
+  try { automation = await rpc('hy_automation'); } catch { automation = null; }
+  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList(); switches();
 }
 
 function stats() {
@@ -385,3 +386,14 @@ function articleList() {
 }
 $('new-article').onsubmit = (e) => { e.preventDefault(); const f = e.target; act(async () => { await rpc('hy_save_article', { p: { title: f.title.value, summary: f.summary.value, body: f.body.value } }); f.reset(); })(); };
 $('approve-all').onclick = act(async () => { const n = await rpc('hy_approve_all'); say(n ? `Approved and scheduled ${n} post${n === 1 ? '' : 's'}. They publish on their own.` : 'No drafts to approve.'); });
+
+// ---- automatic email switches ----
+const SWITCHES = { confirmation: 'Registration confirmation email', reminder: 'Reminder the day before the roundtable', followup: 'Thank-you and feedback email after the meeting', digest: 'Daily email to me with follow-ups that are due' };
+function switches() {
+  $('automation-panel').hidden = !automation;
+  if (!automation) return;
+  $('automation').replaceChildren(...Object.entries(SWITCHES).map(([k, label]) => {
+    const box = el('input', { type: 'checkbox', checked: automation[k], onchange: act(() => rpc('hy_set_automation', { p_key: k, p_on: box.checked })) });
+    return el('label', { className: 'check' }, box, ` ${label}`);
+  }));
+}
