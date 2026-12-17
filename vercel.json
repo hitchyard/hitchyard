@@ -41,12 +41,19 @@
     },
     "api/linkedin-callback.mjs": {
       "maxDuration": 30
+    },
+    "api/followups.mjs": {
+      "maxDuration": 30
     }
   },
   "crons": [
     {
       "path": "/api/linkedin",
       "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/followups",
+      "schedule": "0 14 * * *"
     }
   ]
 }

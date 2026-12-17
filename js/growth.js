@@ -56,7 +56,7 @@ async function load() {
   $('sign-out').hidden = false;
   // Discovery arrives in a separate database update; the rest of the page works without it.
   try { discovery = await rpc('hy_discovery'); } catch { discovery = null; }
-  stats(); due(); linkedin(); posts(); prospects(); interviews();
+  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews();
 }
 
 function stats() {
@@ -250,3 +250,23 @@ $('new-interview').onsubmit = (e) => { e.preventDefault(); const f = e.target; a
     impact: f.impact.value, software: f.software.value, test_interest: f.test_interest.value, follow_up: f.follow_up.value || null,
     follow_up_note: f.follow_up_note.value, notes: f.notes.value } });
   f.reset(); })(); };
+
+// Posts by day: what is scheduled ahead, what went out in the last two weeks, and what has no date yet.
+function calendar() {
+  const day = (t) => new Date(t).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const time = (t) => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const from = Date.now() - 14 * 864e5, groups = new Map(), loose = [];
+  for (const p of data.posts) {
+    const t = p.status === 'published' ? p.published_at : p.scheduled_at;
+    if (p.status === 'rejected') continue;
+    if (!t) { if (p.status !== 'published') loose.push(p); continue; }
+    if (Date.parse(t) < from) continue;
+    const k = new Date(t).toDateString(); if (!groups.has(k)) groups.set(k, []); groups.get(k).push([t, p]);
+  }
+  const line = (t, p) => el('p', {}, el('strong', { textContent: `${time(t)} ` }), `${p.status} · ${p.category}: `, el('span', { className: 'muted', textContent: String(p.body).slice(0, 90) }));
+  const days = [...groups.values()].sort((a, b) => Date.parse(a[0][0]) - Date.parse(b[0][0]));
+  $('calendar').replaceChildren(
+    ...(days.length ? days.map((d) => el('div', {}, el('h3', { textContent: day(d[0][0]) }), ...d.sort((a, b) => Date.parse(a[0]) - Date.parse(b[0])).map(([t, p]) => line(t, p))))
+      : [el('p', { className: 'muted', textContent: 'Nothing scheduled yet. Approve a post and give it a date.' })]),
+    ...(loose.length ? [el('h3', { textContent: 'No date yet' }), ...loose.map((p) => el('p', {}, `${p.status} · ${p.category}: `, el('span', { className: 'muted', textContent: String(p.body).slice(0, 90) })))] : []));
+}

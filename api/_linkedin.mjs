@@ -64,7 +64,7 @@ export function littleText(text) {
 }
 
 // ---- Supabase ----
-async function rpc(c, send, fn, args = {}, token) {
+export async function rpc(c, send, fn, args = {}, token) {
   const res = await send(`${c.url}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: { apikey: token ? c.anon : c.serviceKey, Authorization: `Bearer ${token || c.serviceKey}`, 'Content-Type': 'application/json' },
@@ -84,7 +84,7 @@ async function ownerName(c, send, request) {
 }
 
 // ---- Email to the owner ----
-async function notify(c, send, subject, text) {
+export async function notify(c, send, subject, text) {
   if (!c.mailKey) return false;
   try {
     const res = await send('https://api.resend.com/emails', {
