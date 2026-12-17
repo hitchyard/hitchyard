@@ -69,3 +69,33 @@ In Supabase, set the function secrets `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRE
 
 The receiver runs on Vercel at `https://hitchyard.com/api/receive-email`. Vercel environment variables:
 `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`. The Supabase copy of the function is unused.
+
+## Billing (Stripe)
+
+Subscriptions are sold through Stripe Checkout and managed in the Stripe customer portal. The app keeps
+the usage ledger and enforces the monthly allowance; Stripe does all the charging.
+
+- `supabase/migrations/20261223_hitchyard_billing.sql`: plan and subscription state on each team, the
+  usage ledger (`hy_usage`, one row per reviewed exception, unique per exception), the allowance and
+  authorization check inside `hy_decide`, and the server-only functions the webhook calls.
+- `api/_billing.mjs`: the Stripe webhook (`/api/stripe-webhook`), Checkout and portal (`/api/billing`).
+- Plans are found by product name and amount (Shipment Exception Desk $349, Multi-Workflow Exception Desk
+  $899, High-Volume Exception Desk $1,799). No price ids are configured. If a product is renamed or repriced,
+  update `CATALOG` in `api/_billing.mjs`.
+- How an additional review is billed: reviews inside the plan's allowance are included. Past it, a review is
+  refused unless the team has authorized additional reviews with a monthly dollar limit. Authorized reviews
+  are recorded as pending. When Stripe creates the renewal invoice (it stays a draft for about an hour), the
+  webhook adds one line to it, so the customer pays once a month. The Founding Partner Rate is the $349 price
+  with a $100-off, 6-month coupon (`hitchyard-founding-6mo`, created on first use).
+
+Settings (Vercel environment variables, all marked Sensitive): `STRIPE_SECRET_KEY` (a restricted key: write
+Checkout Sessions, Customer portal, Invoice Items and Coupons; read Products, Prices, Customers, Invoices and
+Subscriptions), `STRIPE_WEBHOOK_SECRET` (the endpoint's `whsec_` secret) and `SUPABASE_SERVICE_ROLE_KEY`.
+Optional: `STRIPE_AUTOMATIC_TAX=1` (needs Stripe Tax set up), `STRIPE_TAX_CODE`, `SITE_URL`.
+
+Stripe endpoint: `https://hitchyard.com/api/stripe-webhook`, snapshot payload, events `checkout.session.completed`,
+`customer.subscription.created|updated|deleted`, `invoice.created|paid|payment_failed|voided|marked_uncollectible`.
+In Stripe settings also turn on the customer portal, Smart Retries for failed payments, and "email customers
+about failed payments".
+
+Tests: `node --test tests/billing.test.mjs` (no setup needed) and `tests/billing.sql` (see `tests/README.md`).

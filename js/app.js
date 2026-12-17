@@ -70,7 +70,55 @@ async function start() {
     if (team.intake) await mail();
   }
   account();
+  if (team) { await billing(); backFromCheckout(); }
   if (team?.owner) await signups();
+}
+
+const STAGES = { applied: 'Applied', interviewee: 'Interviewee', tester: 'Prototype tester', pilot: 'Pilot customer',
+  paying: 'Paying customer', not_interested: 'Not interested' };
+
+function networkRow(a) {
+  const stage = el('select', {}, ...Object.entries(STAGES).map(([v, t]) => el('option', { value: v, textContent: t })));
+  stage.value = a.stage;
+  const notes = el('input', { value: a.notes, maxLength: 1000, placeholder: 'Notes' });
+  const save = () => run(async () => { await rpc('hy_set_network_member', { p_id: a.id, p_stage: stage.value, p_notes: notes.value }); });
+  stage.onchange = save;
+  notes.onchange = save;
+  stage.setAttribute('aria-label', `Stage for ${a.name}`);
+  notes.setAttribute('aria-label', `Notes for ${a.name}`);
+  return el('div', { className: 'signup' },
+    el('strong', { textContent: `${a.company} · Ops Desk application` }),
+    el('div', {}, `${a.name}, ${a.role} · `, el('a', { href: `mailto:${encodeURIComponent(a.email)}`, textContent: a.email })),
+    el('div', { className: 'muted', textContent: [new Date(a.at).toLocaleString(), a.challenge, a.details].filter(Boolean).join(' · ') }),
+    el('div', { className: 'actions' }, stage, notes));
+}
+
+// Sends a roundtable invitation by email to the chosen stages. Asks first, since it cannot be undone.
+function networkInvite() {
+  const boxes = Object.entries(STAGES).map(([v, t]) => {
+    const box = el('input', { type: 'checkbox', value: v, checked: v === 'applied' || v === 'interviewee' });
+    return el('label', { className: 'check' }, box, ` ${t}`);
+  });
+  const subject = el('input', { maxLength: 150, placeholder: 'Subject, for example: Freight Ops Roundtable: missing PODs' });
+  const message = el('textarea', { maxLength: 4000, placeholder: 'Date, time, the video link, and what the topic is.' });
+  const post = (preview) => fetch('/api/invite', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenNow}` },
+    body: JSON.stringify({ stages: boxes.map((l) => l.firstChild).filter((b) => b.checked).map((b) => b.value),
+      subject: subject.value, message: message.value, preview }),
+  }).then(async (res) => { const d = await res.json().catch(() => ({})); if (!res.ok && !d.sent) throw new Error(d.message || d.error || 'Could not send.'); return d; });
+  let tokenNow = '';
+  const send = el('button', { type: 'button', textContent: 'Send roundtable invitation', onclick: () => run(async () => {
+    tokenNow = await auth.token();
+    const { count } = await post(true);
+    if (!subject.value.trim() || !message.value.trim()) throw new Error('Add a subject and a message.');
+    if (!confirm(`Email this invitation to ${count} ${count === 1 ? 'person' : 'people'}? It cannot be undone.`)) return;
+    const d = await post(false);
+    $('message').textContent = d.error ? `Sent to ${d.sent}. ${d.error}` : `Sent to ${d.sent}.`;
+  }) });
+  return el('details', { className: 'signup' }, el('summary', { textContent: 'Send a roundtable invitation' }),
+    el('p', { className: 'muted', textContent: 'Sent from The Broker Ops Desk; replies come to your inbox. Choose who gets it:' }),
+    ...boxes, subject, message, send);
 }
 
 async function signups() {
@@ -84,10 +132,105 @@ async function signups() {
     el('div', { className: 'muted', textContent: [new Date(r.at).toLocaleString(),
       r.loads_per_month != null && `${r.loads_per_month} loads a month`, r.note].filter(Boolean).join(' · ') })))
     : [el('p', { className: 'muted', textContent: 'No sign-ups yet.' })]),
-    ...network.map((a) => el('div', { className: 'signup' },
-      el('strong', { textContent: `${a.company} · Ops Desk application` }),
-      el('div', {}, `${a.name}, ${a.role} · `, el('a', { href: `mailto:${encodeURIComponent(a.email)}`, textContent: a.email })),
-      el('div', { className: 'muted', textContent: [new Date(a.at).toLocaleString(), a.challenge, a.details].filter(Boolean).join(' · ') }))));
+    ...network.map(networkRow), networkInvite(network));
+}
+
+// ---- Billing and usage. The rules live in the database; Stripe does the charging (api/billing.mjs). ----
+const money = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const shortDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const PLANS = [
+  { plan: 'core', name: 'Shipment Exception Desk', price: 349, detail: '75 exception reviews a month, up to 250 loads, 3 users' },
+  { plan: 'growth', name: 'Multi-Workflow Exception Desk', price: 899, detail: '250 exception reviews a month, up to 750 loads, 8 users' },
+  { plan: 'scale', name: 'High-Volume Exception Desk', price: 1799, detail: '650 exception reviews a month, up to 2,000 loads, 20 users' },
+];
+
+// Opens Stripe Checkout or the customer portal, which are Stripe's own pages.
+async function stripePage(action, plan) {
+  const res = await fetch('/api/billing', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.token()}` },
+    body: JSON.stringify({ action, session, plan }),
+  });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.message || 'Billing is not available right now.');
+  location.href = d.url;
+}
+
+async function billing() {
+  // Absent until the billing migration is applied.
+  const b = await rpc('hy_billing', { p_session: session }).catch(() => null);
+  $('billing').hidden = !b;
+  if (!b) return null;
+  if (b.paid) $('mode').textContent = `${team.team} · ${b.plan_name}`;
+  $('billing-title').textContent = `Billing and usage · ${b.used} of ${b.allowance} reviews used`;
+  if (b.payment_failed || (b.paid && b.used >= b.allowance)) $('billing').open = true;
+
+  const bar = el('progress', { max: b.allowance, value: Math.min(b.used, b.allowance) });
+  bar.setAttribute('aria-label', 'Exception reviews used this month');
+  const rows = [];
+  if (b.payment_failed) rows.push(el('p', { className: 'warn', role: 'alert',
+    textContent: 'Your last payment did not go through. Stripe will try again. To avoid an interruption, update your card with Manage billing.' }));
+  if (b.status === 'canceled' || b.status === 'unpaid') rows.push(el('p', { className: 'warn',
+    textContent: 'Your subscription has ended. Choose a plan to continue.' }));
+  rows.push(el('p', {}, el('strong', { textContent: b.plan_name }),
+    ` · ${b.paid ? b.status.replace('_', ' ') : 'free pilot'} · ${shortDate(b.period_start)} to ${shortDate(b.period_end)}`), bar,
+    el('p', { textContent: `${b.used} of ${b.allowance} exception reviews used${b.paid ? '' : ' in the pilot'}.` }));
+
+  if (b.paid) {
+    rows.push(el('p', { textContent: b.additional
+      ? `Additional reviews this month: ${b.additional} × ${money(b.rate_cents)} = ${money(b.estimated_cents)}. This is added to your next monthly invoice, not charged separately.`
+      : 'No additional reviews this month.' }));
+    if (b.cap_cents) {
+      const off = el('button', { type: 'button', className: 'quiet', textContent: 'Turn off additional reviews',
+        onclick: () => run(async () => { await rpc('hy_set_overage_authorization', { p_session: session, p_cap_cents: null }); await billing(); }) });
+      rows.push(el('p', { textContent: `Additional reviews are on: ${money(b.rate_cents)} each, up to ${money(b.cap_cents)} a month. Authorized by ${b.authorized_by} on ${new Date(b.authorized_at).toLocaleDateString()}. When the limit is reached, further reviews pause.` }), off);
+    } else {
+      const cap = el('input', { type: 'number', min: 1, max: 10000, step: 1, value: 50, size: 6 });
+      cap.setAttribute('aria-label', 'Monthly limit for additional reviews in dollars');
+      const on = el('button', { type: 'button', textContent: 'Authorize additional reviews', onclick: () => run(async () => {
+        const dollars = Number(cap.value);
+        if (!Number.isInteger(dollars) || dollars < 1 || dollars > 10000) throw new Error('Choose a whole-dollar limit from $1 to $10,000.');
+        await rpc('hy_set_overage_authorization', { p_session: session, p_cap_cents: dollars * 100 });
+        await billing();
+      }) });
+      rows.push(el('p', { className: 'muted', textContent: `Your plan includes ${b.allowance} reviews a month. After that, reviews pause unless you authorize more. If you authorize, each additional review costs ${money(b.rate_cents)} and is added to your monthly invoice, up to the limit you set. You can turn this off at any time.` }),
+        el('div', { className: 'actions' }, el('label', {}, 'Monthly limit $ ', cap), on));
+    }
+    if (b.has_customer) rows.push(el('div', { className: 'actions' }, el('button', { type: 'button', className: 'quiet', textContent: 'Manage billing',
+      onclick: () => run(() => stripePage('portal')) })));
+  } else {
+    rows.push(el('h3', { textContent: 'Choose a plan' }), el('div', { className: 'plans' },
+      ...(b.founding ? [el('button', { type: 'button', onclick: () => run(() => stripePage('checkout', 'founding')) },
+        el('strong', { textContent: 'Founding Partner Rate: $249 a month for 6 months, then $349' }),
+        el('span', { className: 'muted', textContent: 'Shipment Exception Desk · for our first design partners' }))] : []),
+      ...PLANS.map((p) => el('button', { type: 'button', onclick: () => run(() => stripePage('checkout', p.plan)) },
+        el('strong', { textContent: `${p.name}: $${p.price.toLocaleString('en-US')} a month` }),
+        el('span', { className: 'muted', textContent: p.detail })))));
+    if (b.has_customer) rows.push(el('div', { className: 'actions' }, el('button', { type: 'button', className: 'quiet', textContent: 'Manage billing',
+      onclick: () => run(() => stripePage('portal')) })));
+  }
+
+  const extra = (b.recent || []).filter((u) => u.billable);
+  if (extra.length) rows.push(el('h3', { textContent: 'Additional reviews this month' }),
+    ...extra.map((u) => el('div', { className: 'usage-row' },
+      el('span', { textContent: `${u.load} · ${u.title}` }),
+      el('span', { className: 'muted', textContent: `${money(u.cents)} · ${u.status}` }))));
+  $('billing-body').replaceChildren(...rows);
+  return b;
+}
+
+// Stripe sends people back here after Checkout. The plan arrives by webhook a moment later.
+async function backFromCheckout() {
+  const back = new URLSearchParams(location.search).get('billing');
+  if (!back) return;
+  history.replaceState(null, '', location.pathname);
+  if (back !== 'success') { $('message').textContent = 'Checkout was cancelled. Nothing was charged.'; return; }
+  $('message').textContent = 'Thank you. Your plan will show here in a moment.';
+  for (let i = 0; i < 8; i++) {
+    await new Promise((r) => setTimeout(r, 2500));
+    const b = await billing();
+    if (b?.paid) { $('message').textContent = ''; return; }
+  }
 }
 
 const intakeAddress = () => `${team.intake}@${INTAKE_DOMAIN}`;
@@ -213,6 +356,7 @@ function decide(x, decision, note) {
       p_name: $('name').value, p_note: note,
     });
     render();
+    await billing();
   });
 }
 

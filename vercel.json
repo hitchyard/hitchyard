@@ -1,6 +1,12 @@
 {
   "cleanUrls": true,
-  "redirects": [{ "source": "/ops-desk", "destination": "/", "permanent": true }],
+  "redirects": [
+    {
+      "source": "/ops-desk",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -23,6 +29,12 @@
   "functions": {
     "api/receive-email.mjs": {
       "maxDuration": 60
+    },
+    "api/stripe-webhook.mjs": {
+      "maxDuration": 30
+    },
+    "api/billing.mjs": {
+      "maxDuration": 30
     }
   }
 }
