@@ -95,6 +95,19 @@
       <div id="topics"></div>
     </section>
 
+    <section class="panel" id="transcripts-panel" hidden>
+      <h2>Call transcripts</h2>
+      <p class="muted">Paste the transcript of a roundtable or discovery call (only with everyone's consent). It is stored privately and never shown on the site. Then tell me to process it: I pull out the problems, questions and ideas into the list above, anonymized, and draft an article for you to approve.</p>
+      <form id="new-transcript" class="form">
+        <label>Title <input name="title" required maxlength="140" placeholder="Freight Ops Roundtable, January 13"></label>
+        <label>Date <input name="held_on" type="date"></label>
+        <label>Roundtable <select name="roundtable_id"><option value="">None</option></select></label>
+        <label>Transcript <textarea name="body" required minlength="20" maxlength="200000" style="min-height:160px"></textarea></label>
+        <button>Save transcript</button>
+      </form>
+      <div id="transcripts"></div>
+    </section>
+
     <section class="panel" id="articles-panel">
       <h2>Articles and automatic posts</h2>
       <p class="muted">Write or paste an article. Publishing it puts it on <a href="/blog">hitchyard.com/blog</a> and drafts LinkedIn posts from it automatically: one intro and one for each "## Heading" section. Then use "Approve and schedule all" in Posts, and they publish on their own, Tuesdays and Thursdays at 11:00 AM Mountain.</p>

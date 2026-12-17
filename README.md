@@ -27,13 +27,15 @@ recommend a fix, wait for a person to approve or reject it, and keep an audit lo
 **Completed and tested:** the seven-step method on `/growth`; weekly checklist (six activities, progress count, resets each Monday, manual clear);
 weekly plan (goal, three success ingredients, bottleneck, target date, Monday to Friday actions, review and result) with
 "start from last week's plan"; topic and opportunity queue (six entry types, status, frequency/impact, workaround, next step; add, edit, remove);
-prospect CRM, discovery interviews, roundtable workflow, blog and LinkedIn queue (see above). All saved in the database, so they survive refreshes.
+call transcripts (pasted, stored privately, linked to a roundtable; queue entries can point back to them and count repeats with "I heard this again"); prospect CRM, discovery interviews, roundtable workflow, blog and LinkedIn queue (see above). All saved in the database, so they survive refreshes.
 The queue and plan are written for the freight venture first; every table has a `venture` column for later ventures.
 The application form's six challenge options match the Independent Freight Network brief exactly (`roundtable.html`; the page is at `/roundtable`, not `/network`).
 
 **Phase 4:** no separate Phase 4 specification exists in this repository, its history, or the supplied Growth System and Independent Freight Network
 documents. The network brief has three phases (Website, Applications, Operations). Customer discovery and product testing are steps 3 and 5 of the
 growth method and are implemented (interviews, test interest, qualified testing count).
+
+**Not automated:** turning a transcript into queue entries and an article draft. That is done on request in a Claude chat (no paid AI key, nothing goes live without approval). A self-hosted Dify/Groq step was not built because no such service is connected.
 
 **Remaining work:** LinkedIn app approval (posts go out by copy and paste until then); Resend sending-domain verification for emails;
 Stripe webhook; submitting the sitemaps to Google Search Console.
