@@ -8,5 +8,5 @@
   and prints `billing tests passed`. Never run it against the live database.
 
 - `node --test tests/*.test.mjs`: billing, LinkedIn, follow-up digest, roundtable mail and blog rendering. No setup.
-- `tests/growth.sql`, `discovery.sql`, `followups.sql`, `crm.sql`, `content.sql`, `switches.sql`, `topics.sql`: database rules for the
+- `tests/growth.sql`, `discovery.sql`, `followups.sql`, `crm.sql`, `content.sql`, `switches.sql`, `topics.sql`, `planner.sql`: database rules for the
   growth engine, run the same way as `billing.sql` against a scratch database (each prints `... tests passed`).
