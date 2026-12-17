@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Growth | Hitchyard</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#253746">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="top">
+  <p class="brand"><a href="/"><img src="assets/logo.svg" alt="" width="28" height="32">Hitchyard</a></p>
+  <div class="account">
+    <a class="navlink" href="/">Ops Desk</a>
+    <a class="navlink" href="/pilot">Exception Manager</a>
+    <a class="navlink" href="/growth" aria-current="page">Growth</a>
+    <button id="sign-out" type="button" hidden>Sign out</button>
+  </div>
+</header>
+<main>
+  <div id="message" role="status" aria-live="polite"></div>
+  <form id="sign-in" class="panel signup-card" method="post">
+    <h2>Owner sign in</h2>
+    <label>Email <input name="email" type="email" required autocomplete="username"></label>
+    <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+    <button>Sign in</button>
+  </form>
+  <section id="app" hidden>
+    <dl id="stats"></dl>
+
+    <section class="panel" id="linkedin">
+      <h2>LinkedIn</h2>
+      <div id="linkedin-body"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Posts</h2>
+      <form id="new-post" class="form">
+        <label>Category
+          <select name="category">
+            <option value="education">Freight education</option>
+            <option value="operations">Operational challenge</option>
+            <option value="discussion">Broker discussion</option>
+            <option value="announcement">Announcement</option>
+            <option value="poll">Question or poll</option>
+            <option value="product">Hitchyard insight</option>
+            <option value="invitation">Roundtable invitation</option>
+          </select>
+        </label>
+        <label>Post <textarea name="body" required maxlength="3000" placeholder="Write or paste a post"></textarea></label>
+        <button>Save as draft</button>
+      </form>
+      <div id="posts"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Prospects</h2>
+      <form id="new-prospect" class="form">
+        <label>Name <input name="name" required maxlength="80"></label>
+        <label>Company <input name="company" maxlength="100"></label>
+        <label>Title <input name="title" maxlength="80"></label>
+        <label>LinkedIn link <input name="linkedin_url" maxlength="200" placeholder="https://www.linkedin.com/in/..."></label>
+        <label>Email <input name="email" type="email" maxlength="120"></label>
+        <button>Add person</button>
+      </form>
+      <details>
+        <summary>Import a CSV</summary>
+        <p class="muted">Columns: name, company, title, linkedin, email. Up to 500 rows. People with the same email or LinkedIn link are skipped.</p>
+        <input id="csv" type="file" accept=".csv,text/csv">
+      </details>
+      <div id="prospects"></div>
+    </section>
+  </section>
+</main>
+<script type="module" src="js/analytics.js"></script>
+<script type="module" src="js/growth.js"></script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+// The owner's Growth page: prospects to invite and the LinkedIn post queue.
+// Rules and permissions live in the database (supabase/migrations/20261224_hitchyard_growth.sql).
+import * as auth from './auth.mjs';
+
+const SUPABASE_URL = 'https://sdhwpzwbwtpkrfrcqxlw.supabase.co';
+const SUPABASE_KEY = 'sb_publishable__KZfPSQoMoen5PtPF1pRxQ_hg2LbzFF';
+const $ = (id) => document.getElementById(id);
+auth.setup(SUPABASE_URL, SUPABASE_KEY);
+
+const CATEGORIES = { education: 'Freight education', operations: 'Operational challenge', discussion: 'Broker discussion',
+  announcement: 'Announcement', poll: 'Question or poll', product: 'Hitchyard insight', invitation: 'Roundtable invitation' };
+const STATUSES = { identified: 'Identified', invited: 'Invited', interested: 'Interested', applied: 'Applied', member: 'Member', not_interested: 'Not interested' };
+const POST_STATUS = { draft: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected', publishing: 'Publishing', published: 'Published', failed: 'Failed' };
+let data;
+
+function el(tag, props = {}, ...kids) {
+  const node = Object.assign(document.createElement(tag), props);
+  for (const k of kids.flat()) if (k != null) node.append(k);
+  return node;
+}
+const say = (text) => { $('message').textContent = text || ''; if (text) scrollTo(0, 0); };
+async function rpc(fn, args = {}) {
+  const token = await auth.token();
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+    body: JSON.stringify(args),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.message || `Request failed (${res.status})`);
+  return body;
+}
+async function server(body) {
+  const res = await fetch('/api/linkedin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.token()}` },
+    body: JSON.stringify(body),
+  });
+  const out = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(out?.message || 'Something went wrong.');
+  return out;
+}
+const act = (fn) => async (...a) => {
+  say('');
+  try { await fn(...a); await load(); } catch (e) { say(e.message); }
+};
+const when = (iso) => (iso ? new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
+const localInput = (iso) => { if (!iso) return ''; const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+
+async function load() {
+  data = await rpc('hy_growth');
+  $('sign-in').hidden = true;
+  $('app').hidden = false;
+  $('sign-out').hidden = false;
+  stats(); linkedin(); posts(); prospects();
+}
+
+function stats() {
+  const s = data.summary;
+  const items = [['Prospects', s.prospects], ['New this week', s.new_week], ['Invited', s.invited], ['Interested', s.interested],
+    ['Applied', s.applied], ['Members', s.members], ['Ops Desk applications', s.applications], ['Posts published', s.published], ['Posts to approve', s.awaiting]];
+  $('stats').replaceChildren(...items.map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
+}
+
+function linkedin() {
+  const l = data.linkedin, body = $('linkedin-body');
+  if (l.connected) {
+    const days = Math.ceil((Date.parse(l.expires_at) - Date.now()) / 86400000);
+    body.replaceChildren(
+      el('p', { textContent: days > 0 ? `Connected to page ${l.org_id}. The connection lasts ${days} more days; reconnect before then.` : 'The connection has expired. Reconnect to keep publishing.', className: days > 7 ? '' : 'warn' }),
+      el('div', { className: 'actions' },
+        el('button', { type: 'button', textContent: 'Reconnect LinkedIn', onclick: act(() => connect(l.org_id)) }),
+        el('button', { type: 'button', className: 'quiet', textContent: 'Disconnect', onclick: act(async () => { await server({ action: 'disconnect' }); }) })));
+  } else {
+    const input = el('input', { placeholder: 'Page number, e.g. 5515715', inputMode: 'numeric', maxLength: 20 });
+    body.replaceChildren(
+      el('p', { className: 'muted', textContent: 'Not connected. Approved posts can be copied into LinkedIn by hand. To publish automatically, LinkedIn must first approve the app, then connect the Hitchyard page here. The page number is the number in the address of its admin page.' }),
+      el('div', { className: 'actions' }, input,
+        el('button', { type: 'button', textContent: 'Connect LinkedIn', onclick: act(() => connect(input.value)) })));
+  }
+}
+async function connect(org) { const { url } = await server({ action: 'connect', org_id: org }); location.href = url; }
+
+function postCard(p) {
+  const card = el('div', { className: 'card' });
+  const ta = el('textarea', { value: p.body, maxLength: 3000, hidden: true });
+  const text = el('p', { textContent: p.body, style: 'white-space:pre-wrap' });
+  const cat = el('select', {}, ...Object.entries(CATEGORIES).map(([k, v]) => el('option', { value: k, textContent: v, selected: k === p.category })));
+  cat.hidden = true;
+  const head = el('p', { className: 'muted' }, el('strong', { textContent: POST_STATUS[p.status] }),
+    ` · ${CATEGORIES[p.category]}`,
+    p.scheduled_at && p.status === 'approved' ? ` · publishes ${when(p.scheduled_at)}` : '',
+    p.status === 'published' ? ` · ${when(p.published_at)} (${p.method === 'api' ? 'automatic' : 'by hand'})` : '');
+  const buttons = el('div', { className: 'actions' });
+  const add = (label, fn, quiet = true) => buttons.append(el('button', { type: 'button', textContent: label, className: quiet ? 'quiet' : '', onclick: act(fn) }));
+  const edit = el('button', { type: 'button', className: 'quiet', textContent: 'Edit', onclick: () => { ta.hidden = cat.hidden = false; text.hidden = true; edit.hidden = true; saveEdit.hidden = false; } });
+  const saveEdit = el('button', { type: 'button', textContent: 'Save changes', hidden: true,
+    onclick: act(() => rpc('hy_save_post', { p_id: p.id, p_category: cat.value, p_body: ta.value })) });
+  const time = el('input', { type: 'datetime-local', value: localInput(p.scheduled_at) });
+  const copy = () => navigator.clipboard.writeText(p.body).then(() => say('Copied. Paste it into LinkedIn, then click "I posted it".'));
+  const posted = async () => { const url = prompt('Paste the link to the LinkedIn post (optional):') ?? null; if (url === null) return; await rpc('hy_post_action', { p_id: p.id, p_action: 'mark_published', p_url: url }); };
+
+  if (p.status === 'draft') {
+    buttons.append(edit, saveEdit);
+    add('Approve and publish when I schedule it', () => rpc('hy_post_action', { p_id: p.id, p_action: 'approve' }), false);
+    add('Reject', () => rpc('hy_post_action', { p_id: p.id, p_action: 'reject' }));
+    add('Copy text', copy); add('I posted it', posted);
+  } else if (p.status === 'approved') {
+    buttons.append(edit, saveEdit);
+    buttons.append(time);
+    add('Schedule', () => { if (!time.value) throw new Error('Pick a date and time first.'); return rpc('hy_post_action', { p_id: p.id, p_action: 'schedule', p_when: new Date(time.value).toISOString() }); }, false);
+    add('Publish now', async () => { const r = await server({ action: 'publish_now', id: p.id }); say(r.state === 'published' ? 'Published to LinkedIn.' : r.state === 'retry' ? 'LinkedIn had a temporary problem. It will retry automatically.' : 'LinkedIn refused it. See the reason on the post.'); });
+    add('Copy text', copy); add('I posted it', posted);
+    add('Back to draft', () => rpc('hy_post_action', { p_id: p.id, p_action: 'unapprove' }));
+  } else if (p.status === 'publishing') {
+    buttons.append(el('span', { className: 'muted', textContent: 'If this stays here, check LinkedIn first: it may already be posted.' }));
+    add('Retry', () => rpc('hy_post_action', { p_id: p.id, p_action: 'retry' })); add('I posted it', posted);
+  } else if (p.status === 'failed') {
+    add('Retry', () => rpc('hy_post_action', { p_id: p.id, p_action: 'retry' }), false);
+    add('Copy text', copy); add('I posted it', posted);
+    add('Back to draft', () => rpc('hy_post_action', { p_id: p.id, p_action: 'unapprove' }) || rpc('hy_save_post', { p_id: p.id, p_category: p.category, p_body: p.body }));
+  }
+  card.append(head, cat, text, ta, buttons);
+  if (p.last_error && ['failed', 'approved'].includes(p.status)) card.append(el('p', { className: 'warn', textContent: `${p.status === 'approved' ? 'Last try failed, will retry' : 'Could not publish'}: ${p.last_error}` }));
+  if (p.linkedin_url) card.append(el('p', {}, el('a', { href: p.linkedin_url, textContent: 'View on LinkedIn', target: '_blank', rel: 'noopener' })));
+  return card;
+}
+function posts() {
+  $('posts').replaceChildren(...(data.posts.length ? data.posts.map(postCard) : [el('p', { className: 'muted', textContent: 'No posts yet.' })]));
+}
+
+function prospectRow(p) {
+  const f = (k, props = {}) => el('input', { value: p[k] || '', ...props });
+  const name = f('name', { maxLength: 80 }), company = f('company', { maxLength: 100 }), title = f('title', { maxLength: 80 });
+  const li = f('linkedin_url', { maxLength: 200, placeholder: 'LinkedIn link' }), email = f('email', { maxLength: 120, type: 'email', placeholder: 'Email' });
+  const status = el('select', {}, ...Object.entries(STATUSES).map(([k, v]) => el('option', { value: k, textContent: v, selected: k === p.status })));
+  const qualified = el('input', { type: 'checkbox', checked: p.qualified });
+  const follow = el('input', { type: 'date', value: p.follow_up || '' });
+  const last = el('input', { type: 'date', value: p.last_contact || '' });
+  const notes = el('textarea', { value: p.notes || '', maxLength: 1000, placeholder: 'Notes', style: 'min-height:56px' });
+  const postSel = el('select', {}, el('option', { value: '', textContent: 'Not from a post' }),
+    ...data.posts.filter((x) => x.status === 'published').map((x) => el('option', { value: x.id, textContent: x.body.slice(0, 40), selected: x.id === p.post_id })));
+  const save = act(() => rpc('hy_save_prospect', { p: { id: p.id, name: name.value, company: company.value, title: title.value, linkedin_url: li.value,
+    email: email.value, status: status.value, qualified: qualified.checked, post_id: postSel.value || null, notes: notes.value,
+    last_contact: last.value || null, follow_up: follow.value || null } }));
+  const overdue = p.follow_up && p.follow_up <= new Date().toISOString().slice(0, 10) && !['member', 'not_interested'].includes(p.status);
+  return el('details', { className: 'panel' },
+    el('summary', {}, el('strong', { textContent: p.name }), ` ${[p.company, p.title].filter(Boolean).join(', ')} · ${STATUSES[p.status]}`, overdue ? el('span', { className: 'tag high', textContent: ' follow up due' }) : ''),
+    el('div', { className: 'form' },
+      el('label', {}, 'Name', name), el('label', {}, 'Company', company), el('label', {}, 'Title', title), el('label', {}, 'LinkedIn link', li), el('label', {}, 'Email', email),
+      el('label', {}, 'Status', status), el('label', { className: 'check' }, qualified, ' Qualified (active independent broker with operations responsibility)'),
+      el('label', {}, 'Last contact', last), el('label', {}, 'Follow up on', follow), el('label', {}, 'Came from post', postSel), el('label', {}, 'Notes', notes),
+      el('div', { className: 'actions' }, el('button', { type: 'button', textContent: 'Save', onclick: save }),
+        li.value ? el('a', { href: li.value, textContent: 'Open LinkedIn', target: '_blank', rel: 'noopener' }) : '',
+        el('button', { type: 'button', className: 'quiet', textContent: 'Delete', onclick: act(async () => { if (confirm(`Delete ${p.name}?`)) await rpc('hy_delete_prospect', { p_id: p.id }); }) }))));
+}
+function prospects() {
+  const list = [...data.prospects].sort((a, b) => (a.follow_up || '9') < (b.follow_up || '9') ? -1 : 1);
+  $('prospects').replaceChildren(...(list.length ? list.map(prospectRow) : [el('p', { className: 'muted', textContent: 'No one on the list yet.' })]));
+}
+
+// ---- CSV ----
+export function parseCsv(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') q = false; else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((c) => c.trim()));
+}
+export function csvToProspects(text) {
+  const [head, ...rows] = parseCsv(text);
+  const idx = (...names) => head.findIndex((h) => names.includes(h.trim().toLowerCase()));
+  const col = { name: idx('name', 'full name'), first: idx('first name', 'firstname'), last: idx('last name', 'lastname'), company: idx('company', 'organization'),
+    title: idx('title', 'job title', 'position'), li: idx('linkedin', 'linkedin_url', 'linkedin url', 'profile url'), email: idx('email', 'email address') };
+  const at = (r, i) => (i >= 0 ? (r[i] || '').trim() : '');
+  return rows.map((r) => ({ name: at(r, col.name) || `${at(r, col.first)} ${at(r, col.last)}`.trim(), company: at(r, col.company), title: at(r, col.title),
+    linkedin_url: at(r, col.li), email: at(r, col.email) }));
+}
+
+// ---- events ----
+$('new-post').onsubmit = (e) => { e.preventDefault(); const f = e.target; act(async () => { await rpc('hy_save_post', { p_id: null, p_category: f.category.value, p_body: f.body.value }); f.reset(); })(); };
+$('new-prospect').onsubmit = (e) => { e.preventDefault(); const f = e.target; act(async () => {
+  await rpc('hy_save_prospect', { p: { name: f.name.value, company: f.company.value, title: f.title.value, linkedin_url: f.linkedin_url.value, email: f.email.value } }); f.reset(); })(); };
+$('csv').onchange = (e) => act(async () => {
+  const file = e.target.files[0]; if (!file) return;
+  const out = await rpc('hy_import_prospects', { p_rows: csvToProspects(await file.text()) });
+  say(`Added ${out.added}. Skipped ${out.skipped} (duplicates or missing names).`); e.target.value = '';
+})();
+$('sign-in').onsubmit = async (e) => {
+  e.preventDefault(); const f = e.target;
+  try { await auth.signIn(f.email.value, f.password.value); await load(); } catch (err) { say(/Not allowed/.test(err.message) ? 'This page is for the Hitchyard owner.' : err.message); await auth.signOut(); }
+};
+$('sign-out').onclick = async () => { await auth.signOut(); location.reload(); };
+
+const result = new URLSearchParams(location.search).get('linkedin');
+if (result) {
+  history.replaceState(null, '', '/growth');
+  say({ connected: 'LinkedIn connected. Approved, scheduled posts will now publish automatically.', declined: 'LinkedIn access was not approved.', failed: 'LinkedIn did not accept the connection. Check that the app is approved for the Community Management API and that you are an admin of the page.', unavailable: 'LinkedIn is not set up yet in Vercel.' }[result] || '');
+}
+if (auth.signedIn()) { $('sign-in').hidden = true; load().catch((e) => { say(/Not allowed/.test(e.message) ? 'This page is for the Hitchyard owner.' : e.message); $('sign-in').hidden = false; $('app').hidden = true; }); }

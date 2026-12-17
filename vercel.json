@@ -35,6 +35,18 @@
     },
     "api/billing.mjs": {
       "maxDuration": 30
+    },
+    "api/linkedin.mjs": {
+      "maxDuration": 30
+    },
+    "api/linkedin-callback.mjs": {
+      "maxDuration": 30
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/linkedin",
+      "schedule": "0 15 * * *"
+    }
+  ]
 }
