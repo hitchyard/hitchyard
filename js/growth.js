@@ -11,7 +11,7 @@ const CATEGORIES = { education: 'Freight education', operations: 'Operational ch
   announcement: 'Announcement', poll: 'Question or poll', product: 'Hitchyard insight', invitation: 'Roundtable invitation' };
 const STATUSES = { identified: 'Identified', invited: 'Invited', interested: 'Interested', applied: 'Applied', member: 'Member', not_interested: 'Not interested' };
 const POST_STATUS = { draft: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected', publishing: 'Publishing', published: 'Published', failed: 'Failed' };
-let data, discovery, dash, rounds, histories = {};
+let data, discovery, dash, rounds, articles, histories = {};
 const PROBLEMS = { carrier_fall_offs: 'Carrier fall-offs', detention_disputes: 'Detention disputes', missing_paperwork: 'Missing paperwork', missed_pickups: 'Missed pickups', shipment_delays: 'Shipment delays', exception_communication: 'Exception communication and follow-up', other: 'Other' };
 const INTEREST = { unknown: 'Not discussed', yes: 'Would test', maybe: 'Maybe', no: 'No' };
 
@@ -57,7 +57,8 @@ async function load() {
   // Discovery arrives in a separate database update; the rest of the page works without it.
   try { discovery = await rpc('hy_discovery'); } catch { discovery = null; }
   try { dash = await rpc('hy_dashboard'); rounds = await rpc('hy_roundtables'); } catch { dash = null; rounds = null; }
-  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables();
+  try { articles = await rpc('hy_articles_list'); } catch { articles = null; }
+  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList();
 }
 
 function stats() {
@@ -358,6 +359,7 @@ function roundtables() {
         return el('p', {}, el('strong', { textContent: g.name }), ` ${g.email} `, sel, g.rating ? ` · ${g.rating}/5${g.feedback ? `: ${g.feedback}` : ''}` : '');
       }),
       el('div', { className: 'actions' },
+        r.status === 'scheduled' ? el('button', { type: 'button', className: 'quiet', textContent: 'Make promotion posts', onclick: act(async () => { const n = await rpc('hy_roundtable_posts', { p_id: r.id }); say(`Made ${n} LinkedIn draft${n === 1 ? '' : 's'}. Approve them in Posts.`); }) }) : '',
         r.status === 'scheduled' ? el('button', { type: 'button', textContent: 'Mark meeting done (sends thank-yous)', onclick: act(() => rpc('hy_save_roundtable', { p: { id: r.id, title: r.title, starts_at: r.starts_at, link: r.link, notes: r.notes, status: 'done' } })) }) : '',
         r.status === 'scheduled' ? el('button', { type: 'button', className: 'quiet', textContent: 'Cancel it', onclick: act(() => rpc('hy_save_roundtable', { p: { id: r.id, title: r.title, starts_at: r.starts_at, link: r.link, notes: r.notes, status: 'cancelled' } })) }) : '',
         el('button', { type: 'button', className: 'quiet', textContent: 'Delete', onclick: act(async () => { if (confirm(`Delete ${r.title} and its registrations?`)) await rpc('hy_delete_roundtable', { p_id: r.id }); }) })));
@@ -365,3 +367,21 @@ function roundtables() {
 }
 $('new-roundtable').onsubmit = (e) => { e.preventDefault(); const f = e.target; act(async () => {
   await rpc('hy_save_roundtable', { p: { title: f.title.value, starts_at: new Date(f.starts_at.value).toISOString(), link: f.link.value } }); f.reset(); })(); };
+
+// ---- articles ----
+function articleList() {
+  if (!articles) { $('articles').replaceChildren(el('p', { className: 'muted', textContent: 'Articles need one more database update. They will appear here once it is added.' })); return; }
+  $('articles').replaceChildren(...(articles.length ? articles.map((a) => {
+    const title = el('input', { value: a.title, maxLength: 120 }), summary = el('input', { value: a.summary || '', maxLength: 300 });
+    const body = el('textarea', { value: a.body, maxLength: 20000, style: 'min-height:200px' });
+    const save = act(() => rpc('hy_save_article', { p: { id: a.id, slug: a.slug, title: title.value, summary: summary.value, body: body.value } }));
+    return el('details', { className: 'panel' },
+      el('summary', {}, el('strong', { textContent: a.title }), ` · ${a.status === 'published' ? 'published' : 'draft'} · ${a.posts} post${a.posts === 1 ? '' : 's'} drafted`),
+      a.status === 'published' ? el('p', {}, el('a', { href: `/blog/${a.slug}`, textContent: `hitchyard.com/blog/${a.slug}`, target: '_blank', rel: 'noopener' })) : '',
+      el('div', { className: 'form' }, el('label', {}, 'Title', title), el('label', {}, 'Summary', summary), el('label', {}, 'Article', body),
+        el('div', { className: 'actions' }, el('button', { type: 'button', className: a.status === 'published' ? 'quiet' : '', textContent: 'Save', onclick: save }),
+          a.status === 'draft' ? el('button', { type: 'button', textContent: 'Publish and draft LinkedIn posts', onclick: act(async () => { const n = await rpc('hy_publish_article', { p_id: a.id }); say(`Published. ${n} LinkedIn draft${n === 1 ? '' : 's'} are waiting in Posts.`); }) }) : '')));
+  }) : [el('p', { className: 'muted', textContent: 'No articles yet.' })]));
+}
+$('new-article').onsubmit = (e) => { e.preventDefault(); const f = e.target; act(async () => { await rpc('hy_save_article', { p: { title: f.title.value, summary: f.summary.value, body: f.body.value } }); f.reset(); })(); };
+$('approve-all').onclick = act(async () => { const n = await rpc('hy_approve_all'); say(n ? `Approved and scheduled ${n} post${n === 1 ? '' : 's'}. They publish on their own.` : 'No drafts to approve.'); });

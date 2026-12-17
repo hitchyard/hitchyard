@@ -40,6 +40,21 @@
       <div id="calendar"></div>
     </section>
 
+    <section class="panel" id="articles-panel">
+      <h2>Articles and automatic posts</h2>
+      <p class="muted">Write or paste an article. Publishing it puts it on <a href="/blog">hitchyard.com/blog</a> and drafts LinkedIn posts from it automatically: one intro and one for each "## Heading" section. Then use "Approve and schedule all" in Posts, and they publish on their own, Tuesdays and Thursdays at 11:00 AM Mountain.</p>
+      <details>
+        <summary>Write an article</summary>
+        <form id="new-article" class="form">
+          <label>Title <input name="title" required maxlength="120"></label>
+          <label>One-sentence summary <input name="summary" maxlength="300"></label>
+          <label>Article <textarea name="body" required maxlength="20000" style="min-height:220px" placeholder="Intro paragraph.&#10;&#10;## First point&#10;Short paragraph.&#10;&#10;## Second point&#10;Short paragraph."></textarea></label>
+          <button>Save draft</button>
+        </form>
+      </details>
+      <div id="articles"></div>
+    </section>
+
     <section class="panel" id="linkedin">
       <h2>LinkedIn</h2>
       <div id="linkedin-body"></div>
@@ -62,6 +77,7 @@
         <label>Post <textarea name="body" required maxlength="3000" placeholder="Write or paste a post"></textarea></label>
         <button>Save as draft</button>
       </form>
+      <div class="actions"><button type="button" id="approve-all">Approve and schedule all drafts</button><span class="muted">Drafts without a date go to the next free Tuesday or Thursday at 11:00 AM Mountain.</span></div>
       <div id="posts"></div>
     </section>
 
