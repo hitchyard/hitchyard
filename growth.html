@@ -73,15 +73,41 @@
         <label>Title <input name="title" maxlength="80"></label>
         <label>LinkedIn link <input name="linkedin_url" maxlength="200" placeholder="https://www.linkedin.com/in/..."></label>
         <label>Email <input name="email" type="email" maxlength="120"></label>
+        <label>Industry <input name="industry" maxlength="60" placeholder="Freight brokerage"></label>
+        <label>Business size <select name="business_size"><option value="unknown">Unknown</option><option value="solo">Just them</option><option value="2-5">2 to 5 people</option><option value="6-20">6 to 20</option><option value="21-50">21 to 50</option><option value="50+">More than 50</option></select></label>
         <button>Add person</button>
       </form>
       <details>
         <summary>Import a CSV</summary>
-        <p class="muted">Columns: name, company, title, linkedin, email. Up to 500 rows. People with the same email or LinkedIn link are skipped.</p>
+        <p class="muted">Columns: name, company, title, linkedin, email, industry, size. Up to 500 rows. People with the same email or LinkedIn link are skipped.</p>
         <input id="csv" type="file" accept=".csv,text/csv">
       </details>
+      <div class="form" id="filters">
+        <label>Search <input id="f-search" placeholder="Name, company, email"></label>
+        <label>Status <select id="f-status"><option value="">All</option></select></label>
+        <label>Priority <select id="f-priority"><option value="">All</option><option value="1">High</option><option value="2">Medium</option><option value="3">Low</option></select></label>
+        <label>Show <select id="f-show"><option value="">Everyone</option><option value="qualified">Qualified only</option><option value="due">Follow-up due</option><option value="registered">Roundtable registered or attended</option><option value="interviewed">Interviewed</option></select></label>
+        <label>Sort <select id="f-sort"><option value="priority">Priority</option><option value="follow_up">Follow-up date</option><option value="recent">Recently added</option><option value="name">Name</option></select></label>
+        <button type="button" id="export" class="quiet">Export CSV</button>
+      </div>
+      <p id="count" class="muted"></p>
       <div id="prospects"></div>
     </section>
+    <section class="panel" id="roundtables-panel">
+      <h2>Freight Ops Roundtable</h2>
+      <p class="muted">People register at <a href="/roundtable">hitchyard.com/roundtable</a>. Confirmation, the day-before reminder and the thank-you email go out automatically. Mark the meeting done to send thank-yous and feedback links.</p>
+      <details>
+        <summary>Schedule a roundtable</summary>
+        <form id="new-roundtable" class="form">
+          <label>Title <input name="title" required maxlength="120" value="Freight Ops Roundtable"></label>
+          <label>Date and time <input name="starts_at" type="datetime-local" required></label>
+          <label>Join link <input name="link" maxlength="300" placeholder="https://..."></label>
+          <button>Schedule</button>
+        </form>
+      </details>
+      <div id="roundtables"></div>
+    </section>
+
     <section class="panel">
       <h2>Customer discovery</h2>
       <p id="discovery-note" class="muted"></p>
@@ -91,6 +117,7 @@
         <form id="new-interview" class="form">
           <label>Who you spoke with <input name="who" required maxlength="80"></label>
           <label>Company <input name="company" maxlength="100"></label>
+          <label>Prospect on your list <select name="prospect_id" id="interview-prospect"><option value="">Not on the list</option></select></label>
           <label>Company profile (size, type of freight, how many people) <textarea name="company_profile" maxlength="500"></textarea></label>
           <label>Interview date <input name="interviewed_on" type="date"></label>
           <fieldset id="problem-boxes"><legend class="muted">Problems they described</legend></fieldset>

@@ -11,7 +11,7 @@ const CATEGORIES = { education: 'Freight education', operations: 'Operational ch
   announcement: 'Announcement', poll: 'Question or poll', product: 'Hitchyard insight', invitation: 'Roundtable invitation' };
 const STATUSES = { identified: 'Identified', invited: 'Invited', interested: 'Interested', applied: 'Applied', member: 'Member', not_interested: 'Not interested' };
 const POST_STATUS = { draft: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected', publishing: 'Publishing', published: 'Published', failed: 'Failed' };
-let data, discovery;
+let data, discovery, dash, rounds, histories = {};
 const PROBLEMS = { carrier_fall_offs: 'Carrier fall-offs', detention_disputes: 'Detention disputes', missing_paperwork: 'Missing paperwork', missed_pickups: 'Missed pickups', shipment_delays: 'Shipment delays', exception_communication: 'Exception communication and follow-up', other: 'Other' };
 const INTEREST = { unknown: 'Not discussed', yes: 'Would test', maybe: 'Maybe', no: 'No' };
 
@@ -56,13 +56,18 @@ async function load() {
   $('sign-out').hidden = false;
   // Discovery arrives in a separate database update; the rest of the page works without it.
   try { discovery = await rpc('hy_discovery'); } catch { discovery = null; }
-  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews();
+  try { dash = await rpc('hy_dashboard'); rounds = await rpc('hy_roundtables'); } catch { dash = null; rounds = null; }
+  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables();
 }
 
 function stats() {
-  const s = data.summary;
-  const items = [['Prospects', s.prospects], ['New this week', s.new_week], ['Invited', s.invited], ['Interested', s.interested],
-    ['Applied', s.applied], ['Members', s.members], ['Ops Desk applications', s.applications], ['Posts published', s.published], ['Posts to approve', s.awaiting]];
+  const s = data.summary, d = dash;
+  const items = d
+    ? [['Total prospects', d.prospects], ['New this week', d.new_week], ['Invitations sent', d.invited], ['Interested', d.interested], ['Roundtable registrations', d.registrations],
+       ['Confirmed members', d.members], ['Roundtable attendance', d.attended], ['Interviews completed', d.interviews], ['Qualified testing opportunities', d.testing],
+       ['Posts published', d.published], ['Social engagement', d.engagement], ['Post impressions', d.impressions], ['Roundtable rating', d.feedback ?? 'none yet'], ['Posts to approve', s.awaiting]]
+    : [['Prospects', s.prospects], ['New this week', s.new_week], ['Invited', s.invited], ['Interested', s.interested],
+       ['Applied', s.applied], ['Members', s.members], ['Ops Desk applications', s.applications], ['Posts published', s.published], ['Posts to approve', s.awaiting]];
   $('stats').replaceChildren(...items.map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
 }
 
@@ -125,6 +130,13 @@ function postCard(p) {
     add('Back to draft', () => rpc('hy_post_action', { p_id: p.id, p_action: 'unapprove' }) || rpc('hy_save_post', { p_id: p.id, p_category: p.category, p_body: p.body }));
   }
   card.append(head, cat, text, ta, buttons);
+  if (p.status === 'published') {
+    const n = (k) => el('input', { type: 'number', min: 0, value: p[k] || 0, style: 'width:6em' });
+    const im = n('impressions'), re = n('reactions'), co = n('comments'), sh = n('shares');
+    card.append(el('div', { className: 'actions' }, el('span', { className: 'muted', textContent: 'Engagement from LinkedIn:' }),
+      el('label', {}, 'Views ', im), el('label', {}, 'Reactions ', re), el('label', {}, 'Comments ', co), el('label', {}, 'Shares ', sh),
+      el('button', { type: 'button', className: 'quiet', textContent: 'Save numbers', onclick: act(() => rpc('hy_post_engagement', { p_id: p.id, p_impressions: +im.value || 0, p_reactions: +re.value || 0, p_comments: +co.value || 0, p_shares: +sh.value || 0 })) })));
+  }
   if (p.last_error && ['failed', 'approved'].includes(p.status)) card.append(el('p', { className: 'warn', textContent: `${p.status === 'approved' ? 'Last try failed, will retry' : 'Could not publish'}: ${p.last_error}` }));
   if (p.linkedin_url) card.append(el('p', {}, el('a', { href: p.linkedin_url, textContent: 'View on LinkedIn', target: '_blank', rel: 'noopener' })));
   return card;
@@ -133,35 +145,94 @@ function posts() {
   $('posts').replaceChildren(...(data.posts.length ? data.posts.map(postCard) : [el('p', { className: 'muted', textContent: 'No posts yet.' })]));
 }
 
+const SIZES = { unknown: 'Unknown', solo: 'Just them', '2-5': '2 to 5 people', '6-20': '6 to 20', '21-50': '21 to 50', '50+': 'More than 50' };
+const PRIORITY = { 1: 'High', 2: 'Medium', 3: 'Low' };
+const COMMUNITY = { none: 'Not registered', registered: 'Registered', confirmed: 'Confirmed', attended: 'Attended' };
+const DISCOVERY = { none: 'No interview', scheduled: 'Interview scheduled', completed: 'Interviewed' };
+const PINTEREST = { unknown: 'Not discussed', yes: 'Would test', maybe: 'Maybe', no: 'No' };
+const opts = (map, cur) => Object.entries(map).map(([k, v]) => el('option', { value: k, textContent: v, selected: String(k) === String(cur) }));
+
+// A suggested priority from what the brief asks for: active independent brokers and small brokerage owners who run operations.
+export function fit(p) {
+  let n = 0;
+  if (/owner|founder|president|principal|ceo|broker|operations|ops|manager|director/i.test(p.title || '')) n++;
+  if (['solo', '2-5', '6-20'].includes(p.business_size)) n++;
+  if (/broker|freight|logistics|3pl/i.test(`${p.industry || ''} ${p.company || ''}`)) n++;
+  return n >= 3 ? 1 : n === 2 ? 2 : 3;
+}
+
 function prospectRow(p) {
   const f = (k, props = {}) => el('input', { value: p[k] || '', ...props });
-  const name = f('name', { maxLength: 80 }), company = f('company', { maxLength: 100 }), title = f('title', { maxLength: 80 });
+  const name = f('name', { maxLength: 80 }), company = f('company', { maxLength: 100 }), title = f('title', { maxLength: 80 }), industry = f('industry', { maxLength: 60 });
   const li = f('linkedin_url', { maxLength: 200, placeholder: 'LinkedIn link' }), email = f('email', { maxLength: 120, type: 'email', placeholder: 'Email' });
-  const status = el('select', {}, ...Object.entries(STATUSES).map(([k, v]) => el('option', { value: k, textContent: v, selected: k === p.status })));
+  const status = el('select', {}, ...opts(STATUSES, p.status)), size = el('select', {}, ...opts(SIZES, p.business_size));
+  const priority = el('select', {}, ...opts(PRIORITY, p.priority)), pint = el('select', {}, ...opts(PINTEREST, p.product_interest));
   const qualified = el('input', { type: 'checkbox', checked: p.qualified });
-  const follow = el('input', { type: 'date', value: p.follow_up || '' });
-  const last = el('input', { type: 'date', value: p.last_contact || '' });
+  const follow = el('input', { type: 'date', value: p.follow_up || '' }), last = el('input', { type: 'date', value: p.last_contact || '' });
   const notes = el('textarea', { value: p.notes || '', maxLength: 1000, placeholder: 'Notes', style: 'min-height:56px' });
   const postSel = el('select', {}, el('option', { value: '', textContent: 'Not from a post' }),
     ...data.posts.filter((x) => x.status === 'published').map((x) => el('option', { value: x.id, textContent: x.body.slice(0, 40), selected: x.id === p.post_id })));
   const save = act(() => rpc('hy_save_prospect', { p: { id: p.id, name: name.value, company: company.value, title: title.value, linkedin_url: li.value,
-    email: email.value, status: status.value, qualified: qualified.checked, post_id: postSel.value || null, notes: notes.value,
-    last_contact: last.value || null, follow_up: follow.value || null } }));
+    email: email.value, status: status.value, qualified: qualified.checked, post_id: postSel.value || null, notes: notes.value, industry: industry.value,
+    business_size: size.value, priority: +priority.value, product_interest: pint.value, last_contact: last.value || null, follow_up: follow.value || null } }));
   const overdue = p.follow_up && p.follow_up <= new Date().toISOString().slice(0, 10) && !['member', 'not_interested'].includes(p.status);
-  return el('details', { className: 'panel' },
-    el('summary', {}, el('strong', { textContent: p.name }), ` ${[p.company, p.title].filter(Boolean).join(', ')} · ${STATUSES[p.status]}`, overdue ? el('span', { className: 'tag high', textContent: ' follow up due' }) : ''),
+  const suggested = fit(p), mine = (discovery?.interviews || []).filter((i) => i.prospect_id === p.id);
+  const history = el('div', { className: 'muted' }, 'Loading history...');
+  const logKind = el('select', {}, el('option', { value: 'note', textContent: 'Note' }), el('option', { value: 'email', textContent: 'Emailed them' }), el('option', { value: 'call', textContent: 'Talked with them' }));
+  const logText = el('input', { maxLength: 500, placeholder: 'What happened?' });
+  const loadHistory = async () => {
+    try {
+      const rows = await rpc('hy_prospect_history', { p_id: p.id });
+      history.replaceChildren(...(rows.length ? rows.map((r) => el('p', {}, el('span', { className: 'muted', textContent: `${when(r.at)} · ${r.kind}: ` }), r.note)) : ['No activity yet.']));
+    } catch (e) { history.textContent = e.message; }
+  };
+  const row = el('details', { className: 'panel' },
+    el('summary', {}, el('strong', { textContent: p.name }), ` ${[p.company, p.title].filter(Boolean).join(', ')} · ${STATUSES[p.status]} · ${PRIORITY[p.priority]} priority`,
+      p.qualified ? el('span', { className: 'tag', textContent: ' qualified' }) : '', overdue ? el('span', { className: 'tag high', textContent: ' follow up due' }) : ''),
     el('div', { className: 'form' },
-      el('label', {}, 'Name', name), el('label', {}, 'Company', company), el('label', {}, 'Title', title), el('label', {}, 'LinkedIn link', li), el('label', {}, 'Email', email),
-      el('label', {}, 'Status', status), el('label', { className: 'check' }, qualified, ' Qualified (active independent broker with operations responsibility)'),
-      el('label', {}, 'Last contact', last), el('label', {}, 'Follow up on', follow), el('label', {}, 'Came from post', postSel), el('label', {}, 'Notes', notes),
+      el('label', {}, 'Name', name), el('label', {}, 'Company', company), el('label', {}, 'Title', title), el('label', {}, 'Industry', industry), el('label', {}, 'Business size', size),
+      el('label', {}, 'LinkedIn link', li), el('label', {}, 'Email', email), el('label', {}, 'Contact status', status),
+      el('label', {}, 'Priority', priority), el('p', { className: 'muted', textContent: `Suggested priority from title, size and industry: ${PRIORITY[suggested]}` }),
+      el('label', { className: 'check' }, qualified, ' Qualified (active independent broker with operations responsibility)'),
+      el('label', {}, 'Product interest', pint), el('label', {}, 'Last interaction', last), el('label', {}, 'Follow up on', follow),
+      el('label', {}, 'Came from post', postSel), el('label', {}, 'Notes', notes),
+      el('p', { className: 'muted', textContent: `Community: ${COMMUNITY[p.community_status]} · Customer discovery: ${DISCOVERY[p.discovery_status]}${p.application_id ? ' · Applied to the Ops Desk' : ''}${mine.length ? ` · ${mine.length} interview${mine.length === 1 ? '' : 's'} linked` : ''}` }),
       el('div', { className: 'actions' }, el('button', { type: 'button', textContent: 'Save', onclick: save }),
         li.value ? el('a', { href: li.value, textContent: 'Open LinkedIn', target: '_blank', rel: 'noopener' }) : '',
-        el('button', { type: 'button', className: 'quiet', textContent: 'Delete', onclick: act(async () => { if (confirm(`Delete ${p.name}?`)) await rpc('hy_delete_prospect', { p_id: p.id }); }) }))));
+        el('button', { type: 'button', className: 'quiet', textContent: 'Delete', onclick: act(async () => { if (confirm(`Delete ${p.name}?`)) await rpc('hy_delete_prospect', { p_id: p.id }); }) })),
+      el('h3', { textContent: 'Activity' }),
+      el('div', { className: 'actions' }, logKind, logText, el('button', { type: 'button', className: 'quiet', textContent: 'Add', onclick: async () => {
+        try { await rpc('hy_log_activity', { p_prospect: p.id, p_kind: logKind.value, p_note: logText.value }); logText.value = ''; await loadHistory(); } catch (e) { say(e.message); } } })),
+      history));
+  row.addEventListener('toggle', () => { if (row.open && !row.dataset.loaded) { row.dataset.loaded = '1'; loadHistory(); } });
+  return row;
+}
+function visibleProspects() {
+  const q = $('f-search').value.trim().toLowerCase(), st = $('f-status').value, pr = $('f-priority').value, show = $('f-show').value, today = new Date().toISOString().slice(0, 10);
+  const ids = new Set((discovery?.interviews || []).map((i) => i.prospect_id).filter(Boolean));
+  const list = data.prospects.filter((p) =>
+    (!q || [p.name, p.company, p.email, p.title, p.industry].join(' ').toLowerCase().includes(q)) && (!st || p.status === st) && (!pr || String(p.priority) === pr) &&
+    (!show || (show === 'qualified' && p.qualified) || (show === 'due' && p.follow_up && p.follow_up <= today && !['member', 'not_interested'].includes(p.status)) ||
+      (show === 'registered' && ['registered', 'confirmed', 'attended'].includes(p.community_status)) || (show === 'interviewed' && (ids.has(p.id) || p.discovery_status === 'completed'))));
+  const sort = $('f-sort').value;
+  const by = { priority: (a, b) => a.priority - b.priority || (a.follow_up || '9').localeCompare(b.follow_up || '9'), follow_up: (a, b) => (a.follow_up || '9').localeCompare(b.follow_up || '9'),
+    recent: (a, b) => b.id - a.id, name: (a, b) => a.name.localeCompare(b.name) };
+  return list.sort(by[sort] || by.priority);
 }
 function prospects() {
-  const list = [...data.prospects].sort((a, b) => (a.follow_up || '9') < (b.follow_up || '9') ? -1 : 1);
-  $('prospects').replaceChildren(...(list.length ? list.map(prospectRow) : [el('p', { className: 'muted', textContent: 'No one on the list yet.' })]));
+  if (!$('f-status').options[1]) $('f-status').append(...Object.entries(STATUSES).map(([k, v]) => el('option', { value: k, textContent: v })));
+  const list = visibleProspects();
+  $('count').textContent = `${list.length} of ${data.prospects.length} shown`;
+  $('prospects').replaceChildren(...(list.length ? list.slice(0, 150).map(prospectRow) : [el('p', { className: 'muted', textContent: data.prospects.length ? 'No one matches these filters.' : 'No one on the list yet.' })]));
 }
+for (const id of ['f-search', 'f-status', 'f-priority', 'f-show', 'f-sort']) $(id).addEventListener('input', () => { if (data) prospects(); });
+
+export const csvEscape = (v) => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+$('export').onclick = () => {
+  const cols = ['name', 'company', 'title', 'linkedin_url', 'email', 'industry', 'business_size', 'priority', 'qualified', 'status', 'last_contact', 'follow_up', 'community_status', 'discovery_status', 'product_interest', 'notes'];
+  const csv = [cols.join(','), ...visibleProspects().map((p) => cols.map((c) => csvEscape(p[c])).join(','))].join('\n');
+  const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'hitchyard-prospects.csv' }); a.click(); URL.revokeObjectURL(a.href);
+};
 
 // ---- CSV ----
 export function parseCsv(text) {
@@ -181,16 +252,16 @@ export function csvToProspects(text) {
   const [head, ...rows] = parseCsv(text);
   const idx = (...names) => head.findIndex((h) => names.includes(h.trim().toLowerCase()));
   const col = { name: idx('name', 'full name'), first: idx('first name', 'firstname'), last: idx('last name', 'lastname'), company: idx('company', 'organization'),
-    title: idx('title', 'job title', 'position'), li: idx('linkedin', 'linkedin_url', 'linkedin url', 'profile url'), email: idx('email', 'email address') };
+    title: idx('title', 'job title', 'position'), li: idx('linkedin', 'linkedin_url', 'linkedin url', 'profile url'), email: idx('email', 'email address'), industry: idx('industry'), size: idx('size', 'business size', 'business_size') };
   const at = (r, i) => (i >= 0 ? (r[i] || '').trim() : '');
   return rows.map((r) => ({ name: at(r, col.name) || `${at(r, col.first)} ${at(r, col.last)}`.trim(), company: at(r, col.company), title: at(r, col.title),
-    linkedin_url: at(r, col.li), email: at(r, col.email) }));
+    linkedin_url: at(r, col.li), email: at(r, col.email), industry: at(r, col.industry), business_size: ['solo', '2-5', '6-20', '21-50', '50+'].includes(at(r, col.size)) ? at(r, col.size) : 'unknown' }));
 }
 
 // ---- events ----
 $('new-post').onsubmit = (e) => { e.preventDefault(); const f = e.target; act(async () => { await rpc('hy_save_post', { p_id: null, p_category: f.category.value, p_body: f.body.value }); f.reset(); })(); };
 $('new-prospect').onsubmit = (e) => { e.preventDefault(); const f = e.target; act(async () => {
-  await rpc('hy_save_prospect', { p: { name: f.name.value, company: f.company.value, title: f.title.value, linkedin_url: f.linkedin_url.value, email: f.email.value } }); f.reset(); })(); };
+  await rpc('hy_save_prospect', { p: { name: f.name.value, company: f.company.value, title: f.title.value, linkedin_url: f.linkedin_url.value, email: f.email.value, industry: f.industry.value, business_size: f.business_size.value } }); f.reset(); })(); };
 $('csv').onchange = (e) => act(async () => {
   const file = e.target.files[0]; if (!file) return;
   const out = await rpc('hy_import_prospects', { p_rows: csvToProspects(await file.text()) });
@@ -222,6 +293,7 @@ function due() {
 function interviews() {
   if (!discovery) { $('discovery-note').textContent = 'Customer discovery needs one more database update. It will appear here once it is added.'; $('problems').replaceChildren(); $('interviews').replaceChildren(); return; }
   const s = discovery.summary;
+  $('interview-prospect').replaceChildren(el('option', { value: '', textContent: 'Not on the list' }), ...data.prospects.map((p) => el('option', { value: p.id, textContent: `${p.name}${p.company ? `, ${p.company}` : ''}` })));
   $('discovery-note').textContent = `${s.interviews} interviews · ${s.want_to_test} would test a solution · ${s.maybe} maybe. Community membership is not product interest; record it here per interview.`;
   $('problems').replaceChildren(...(discovery.problems.length
     ? [el('h3', { textContent: 'Problems that keep coming up' }), ...discovery.problems.map((p) => el('p', {}, el('strong', { textContent: PROBLEMS[p.problem] }), ` · ${p.interviews} interview${p.interviews === 1 ? '' : 's'}, ${p.often} daily or weekly`))]
@@ -245,7 +317,7 @@ function interviews() {
 const boxes = $('problem-boxes');
 for (const [k, v] of Object.entries(PROBLEMS)) boxes.append(el('label', { className: 'check' }, el('input', { type: 'checkbox', value: k }), ` ${v}`));
 $('new-interview').onsubmit = (e) => { e.preventDefault(); const f = e.target; act(async () => {
-  await rpc('hy_save_interview', { p: { who: f.who.value, company: f.company.value, company_profile: f.company_profile.value, interviewed_on: f.interviewed_on.value || null,
+  await rpc('hy_save_interview', { p: { who: f.who.value, company: f.company.value, prospect_id: f.prospect_id.value || null, company_profile: f.company_profile.value, interviewed_on: f.interviewed_on.value || null,
     problems: [...boxes.querySelectorAll('input:checked')].map((x) => x.value), frequency: f.frequency.value, current_solutions: f.current_solutions.value,
     impact: f.impact.value, software: f.software.value, test_interest: f.test_interest.value, follow_up: f.follow_up.value || null,
     follow_up_note: f.follow_up_note.value, notes: f.notes.value } });
@@ -270,3 +342,26 @@ function calendar() {
       : [el('p', { className: 'muted', textContent: 'Nothing scheduled yet. Approve a post and give it a date.' })]),
     ...(loose.length ? [el('h3', { textContent: 'No date yet' }), ...loose.map((p) => el('p', {}, `${p.status} · ${p.category}: `, el('span', { className: 'muted', textContent: String(p.body).slice(0, 90) })))] : []));
 }
+
+// ---- roundtables ----
+const REG = { registered: 'Registered', confirmed: 'Confirmed', attended: 'Attended', no_show: 'No show', cancelled: 'Cancelled' };
+function roundtables() {
+  if (!rounds) { $('roundtables').replaceChildren(el('p', { className: 'muted', textContent: 'Roundtables need one more database update. They will appear here once it is added.' })); return; }
+  $('roundtables').replaceChildren(...(rounds.length ? rounds.map((r) => {
+    const regs = r.registrations, rated = regs.filter((g) => g.rating);
+    return el('details', { className: 'panel', open: r.status === 'scheduled' },
+      el('summary', {}, el('strong', { textContent: r.title }), ` · ${when(r.starts_at)} · ${r.status} · ${regs.length} registered · ${regs.filter((g) => g.status === 'attended').length} attended`,
+        rated.length ? ` · rating ${(rated.reduce((s, g) => s + g.rating, 0) / rated.length).toFixed(1)}` : ''),
+      r.link ? el('p', {}, el('a', { href: r.link, textContent: 'Join link', target: '_blank', rel: 'noopener' })) : '',
+      ...regs.map((g) => {
+        const sel = el('select', { onchange: act(() => rpc('hy_set_registration', { p_id: g.id, p_status: sel.value })) }, ...opts(REG, g.status));
+        return el('p', {}, el('strong', { textContent: g.name }), ` ${g.email} `, sel, g.rating ? ` · ${g.rating}/5${g.feedback ? `: ${g.feedback}` : ''}` : '');
+      }),
+      el('div', { className: 'actions' },
+        r.status === 'scheduled' ? el('button', { type: 'button', textContent: 'Mark meeting done (sends thank-yous)', onclick: act(() => rpc('hy_save_roundtable', { p: { id: r.id, title: r.title, starts_at: r.starts_at, link: r.link, notes: r.notes, status: 'done' } })) }) : '',
+        r.status === 'scheduled' ? el('button', { type: 'button', className: 'quiet', textContent: 'Cancel it', onclick: act(() => rpc('hy_save_roundtable', { p: { id: r.id, title: r.title, starts_at: r.starts_at, link: r.link, notes: r.notes, status: 'cancelled' } })) }) : '',
+        el('button', { type: 'button', className: 'quiet', textContent: 'Delete', onclick: act(async () => { if (confirm(`Delete ${r.title} and its registrations?`)) await rpc('hy_delete_roundtable', { p_id: r.id }); }) })));
+  }) : [el('p', { className: 'muted', textContent: 'No roundtable scheduled. Schedule one so the registration page has a date.' })]));
+}
+$('new-roundtable').onsubmit = (e) => { e.preventDefault(); const f = e.target; act(async () => {
+  await rpc('hy_save_roundtable', { p: { title: f.title.value, starts_at: new Date(f.starts_at.value).toISOString(), link: f.link.value } }); f.reset(); })(); };
