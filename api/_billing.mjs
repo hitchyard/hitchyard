@@ -272,7 +272,7 @@ export async function billing(request, env, send = fetch) {
     if (!['core', 'growth', 'scale', 'founding'].includes(plan)) return json({ message: 'Choose a plan.' }, 400);
     if (target.paid) return json({ message: 'This team already has a plan. Use Manage billing to change it.' }, 409);
     const founding = plan === 'founding';
-    if (founding && !target.founding) return json({ message: 'The Founding Partner Rate is for our first three design partners.' }, 403);
+    if (founding && !target.founding) return json({ message: 'The Founding Partner Rate is not available for this team.' }, 403);
     let price, coupon;
     try {
       price = (await catalog(c, send)).byPlan[founding ? 'core' : plan];
