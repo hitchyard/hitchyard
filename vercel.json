@@ -56,9 +56,6 @@
     },
     "api/subscribe.mjs": {
       "maxDuration": 15
-    },
-    "api/unsubscribe.mjs": {
-      "maxDuration": 15
     }
   },
   "crons": [

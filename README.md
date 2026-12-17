@@ -35,7 +35,7 @@ The application form's six challenge options match the Independent Freight Netwo
 documents. The network brief has three phases (Website, Applications, Operations). Customer discovery and product testing are steps 3 and 5 of the
 growth method and are implemented (interviews, test interest, qualified testing count).
 
-**Email to subscribers:** people opt in with a checkbox on the roundtable form or the blog form. New articles are emailed to subscribers who joined before publication; newsletters are written on `/growth`, tested, then sent by one click. Each email has an unsubscribe link and the mailing address saved on `/growth`; nothing sends without that address and the switch on.
+**Email to subscribers:** people opt in with a checkbox on the roundtable form or the blog form. New articles are emailed to subscribers who joined before publication; newsletters are written on `/growth`, tested, then sent by one click. Each email has an unsubscribe link (served by `api/subscribe.mjs`; Vercel's free plan allows at most 12 functions in `api/`, and there are now exactly 12) and the mailing address saved on `/growth`; nothing sends without that address and the switch on.
 
 **Not automated:** turning a transcript into queue entries and an article draft. That is done on request in a Claude chat (no paid AI key, nothing goes live without approval). A self-hosted Dify/Groq step was not built because no such service is connected.
 
