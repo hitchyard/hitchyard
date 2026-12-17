@@ -11,7 +11,7 @@ const CATEGORIES = { education: 'Freight education', operations: 'Operational ch
   announcement: 'Announcement', poll: 'Question or poll', product: 'Hitchyard insight', invitation: 'Roundtable invitation' };
 const STATUSES = { identified: 'Identified', invited: 'Invited', interested: 'Interested', applied: 'Applied', member: 'Member', not_interested: 'Not interested' };
 const POST_STATUS = { draft: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected', publishing: 'Publishing', published: 'Published', failed: 'Failed' };
-let data, discovery, dash, rounds, articles, automation, topics, weekly, plan, histories = {};
+let data, discovery, dash, rounds, articles, automation, topics, weekly, plan, transcripts, histories = {};
 const PROBLEMS = { carrier_fall_offs: 'Carrier fall-offs', detention_disputes: 'Detention disputes', missing_paperwork: 'Missing paperwork', missed_pickups: 'Missed pickups', shipment_delays: 'Shipment delays', exception_communication: 'Exception communication and follow-up', other: 'Other' };
 const INTEREST = { unknown: 'Not discussed', yes: 'Would test', maybe: 'Maybe', no: 'No' };
 
@@ -60,7 +60,8 @@ async function load() {
   try { articles = await rpc('hy_articles_list'); } catch { articles = null; }
   try { automation = await rpc('hy_automation'); } catch { automation = null; }
   try { topics = await rpc('hy_topics_list'); weekly = await rpc('hy_weekly'); plan = await rpc('hy_plan'); } catch { topics = null; weekly = null; plan = null; }
-  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList(); switches(); weeklyList(); topicList();
+  try { transcripts = await rpc('hy_transcripts_list'); } catch { transcripts = null; }
+  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList(); switches(); weeklyList(); topicList(); transcriptList();
 }
 
 function stats() {
@@ -462,6 +463,28 @@ function topicList() {
       e.preventDefault();
       await rpc('hy_save_topic', { p: { id: t.id, ...Object.fromEntries(new FormData(f)) } });
     });
-    return el('details', {}, el('summary', {}, `${KINDS[t.kind]}: ${t.title} (${TOPIC_STATUS[t.status]})`), f);
+    return el('details', {}, el('summary', {}, `${KINDS[t.kind]}: ${t.title} (${TOPIC_STATUS[t.status]}, heard ${t.mentions} ${t.mentions === 1 ? 'time' : 'times'})`), f,
+      el('button', { type: 'button', onclick: act(() => rpc('hy_topic_heard', { p_id: t.id })) }, 'I heard this again'));
+  }));
+}
+
+function transcriptList() {
+  $('transcripts-panel').hidden = !transcripts;
+  if (!transcripts) return;
+  const form = $('new-transcript');
+  form.elements.roundtable_id.replaceChildren(el('option', { value: '' }, 'None'),
+    ...(rounds || []).map((r) => el('option', { value: r.id }, `${r.title}, ${when(r.starts_at)}`)));
+  form.onsubmit = act(async (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    await rpc('hy_save_transcript', { p: Object.fromEntries(['title', 'held_on', 'roundtable_id', 'body'].map((k) => [k, f.get(k)])) });
+    form.reset();
+  });
+  $('transcripts').replaceChildren(...transcripts.map((t) => {
+    const done = t.status === 'processed';
+    return el('div', { className: 'row' },
+      el('span', {}, `${t.title}, ${t.held_on}: ${t.words} words, ${t.entries} entries in the list, ${done ? 'processed' : 'waiting to be processed'}`),
+      el('button', { type: 'button', onclick: act(() => rpc('hy_set_transcript', { p_id: t.id, p_status: done ? 'new' : 'processed' })) }, done ? 'Mark not processed' : 'Mark processed'),
+      el('button', { type: 'button', onclick: act(() => rpc('hy_delete_transcript', { p_id: t.id })) }, 'Delete'));
   }));
 }
