@@ -14,7 +14,7 @@ test('an article page has a title, canonical link, structured data and the round
   const res = await get('/blog?slug=stop-chasing-pods', send({ hy_public_article: art }));
   const t = await res.text();
   assert.equal(res.status, 200); assert.match(t, /<title>Stop &lt;Chasing&gt; PODs \| Hitchyard<\/title>/);
-  assert.match(t, /rel="canonical" href="https:\/\/hitchyard.com\/blog\/stop-chasing-pods"/); assert.match(t, /application\/ld\+json/); assert.match(t, /href="\/roundtable"/);
+  assert.match(t, /rel="canonical" href="https:\/\/hitchyard.com\/blog\/stop-chasing-pods"/); assert.match(t, /application\/ld\+json/); assert.match(t, /href="\/roundtable\?ref=blog"/);
   assert.ok(!t.includes('<Chasing>'));
 });
 test('an unknown or unpublished article is a 404, and bad slugs never reach the database', async () => {

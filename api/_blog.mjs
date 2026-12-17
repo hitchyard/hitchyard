@@ -62,7 +62,7 @@ async function rpc(env, send, fn, args = {}) {
 const html = (text, status = 200) => new Response(text, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600' } });
 const day = (iso) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
-const cta = `<div class="panel signup-card"><h2>Join the Freight Ops Roundtable</h2><p>A free monthly 45-minute conversation for independent freight brokers about one real operational problem at a time.</p><p><a class="cta" href="/roundtable">Save my seat</a></p></div>`;
+const cta = `<div class="panel signup-card"><h2>Join the Freight Ops Roundtable</h2><p>A free monthly 45-minute conversation for independent freight brokers about one real operational problem at a time.</p><p><a class="cta" href="/roundtable?ref=blog">Save my seat</a></p></div>`;
 
 export async function handle(request, env, send = fetch) {
   const u = new URL(request.url), slug = u.searchParams.get('slug') || '';

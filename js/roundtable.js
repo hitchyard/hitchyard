@@ -15,7 +15,7 @@ $('register').onsubmit = async (event) => {
   $('message').textContent = ''; button.disabled = true;
   try {
     const res = await fetch('/api/roundtable', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: f.person.value, email: f.email.value, company: f.company.value, role: f.role.value, challenge: f.challenge.value, website: f.website.value }) });
+      body: JSON.stringify({ name: f.person.value, email: f.email.value, company: f.company.value, role: f.role.value, challenge: f.challenge.value, website: f.website.value, details: refNote() }) });
     const out = await res.json().catch(() => null);
     if (!res.ok) throw new Error(out?.message || 'Something went wrong. Please try again.');
     f.hidden = true; $('thanks').hidden = false;
@@ -24,3 +24,8 @@ $('register').onsubmit = async (event) => {
     scrollTo(0, 0);
   } catch (e) { $('message').textContent = e.message; } finally { button.disabled = false; }
 };
+// Where did this person come from? ?ref=linkedin-post and similar, stored with the application.
+function refNote() {
+  const ref = new URLSearchParams(location.search).get('ref') || '';
+  return /^[a-z0-9_-]{1,40}$/i.test(ref) ? `Came from: ${ref}` : '';
+}
