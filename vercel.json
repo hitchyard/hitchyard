@@ -50,6 +50,9 @@
     },
     "api/roundtable-mail.mjs": {
       "maxDuration": 30
+    },
+    "api/blog.mjs": {
+      "maxDuration": 15
     }
   },
   "crons": [
@@ -60,6 +63,20 @@
     {
       "path": "/api/followups",
       "schedule": "0 14 * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/blog",
+      "destination": "/api/blog"
+    },
+    {
+      "source": "/blog/:slug",
+      "destination": "/api/blog?slug=:slug"
+    },
+    {
+      "source": "/blog-sitemap.xml",
+      "destination": "/api/blog?sitemap=1"
     }
   ]
 }

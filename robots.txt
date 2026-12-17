@@ -3,3 +3,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://hitchyard.com/sitemap.xml
+Sitemap: https://hitchyard.com/blog-sitemap.xml
