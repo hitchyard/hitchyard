@@ -50,6 +50,7 @@ ${body}
 <p class="muted foot"><a href="/privacy">Privacy</a></p>
 </main>
 <script type="module" src="/js/analytics.js"></script>
+<script type="module" src="/js/subscribe.js"></script>
 </body>
 </html>`;
 
@@ -62,7 +63,8 @@ async function rpc(env, send, fn, args = {}) {
 const html = (text, status = 200) => new Response(text, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600' } });
 const day = (iso) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
-const cta = `<div class="panel signup-card"><h2>Join the Freight Ops Roundtable</h2><p>A free monthly 45-minute conversation for independent freight brokers about one real operational problem at a time.</p><p><a class="cta" href="/roundtable?ref=blog">Save my seat</a></p></div>`;
+const sub = `<form id="subscribe" class="panel signup-card"><h2>Get new articles by email</h2><p class="muted">One short email when we publish. Unsubscribe any time.</p><label>Email <input name="email" type="email" required maxlength="120" autocomplete="email"></label><label class="trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label><button>Subscribe</button><p id="subscribe-note" role="status"></p></form>`;
+const cta = sub + `<div class="panel signup-card"><h2>Join the Freight Ops Roundtable</h2><p>A free monthly 45-minute conversation for independent freight brokers about one real operational problem at a time.</p><p><a class="cta" href="/roundtable?ref=blog">Save my seat</a></p></div>`;
 
 export async function handle(request, env, send = fetch) {
   const u = new URL(request.url), slug = u.searchParams.get('slug') || '';

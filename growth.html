@@ -108,6 +108,18 @@
       <div id="transcripts"></div>
     </section>
 
+    <section class="panel" id="newsletter-panel" hidden>
+      <h2>Newsletters</h2>
+      <p class="muted">Send members a recap, a spotlight, new members, or whatever is useful. Only people who ticked the box or subscribed on the blog receive it, each email has an unsubscribe link, and only your click sends. Spotlight someone only with their OK.</p>
+      <p><button type="button" id="recap-start">Start a recap from this month's real items</button></p>
+      <form id="new-newsletter" class="form">
+        <label>Subject <input name="subject" required maxlength="150"></label>
+        <label>Message <textarea name="body" required minlength="20" maxlength="20000" style="min-height:220px"></textarea></label>
+        <button>Save draft</button>
+      </form>
+      <div id="newsletters"></div>
+    </section>
+
     <section class="panel" id="articles-panel">
       <h2>Articles and automatic posts</h2>
       <p class="muted">Write or paste an article. Publishing it puts it on <a href="/blog">hitchyard.com/blog</a> and drafts LinkedIn posts from it automatically: one intro and one for each "## Heading" section. Then use "Approve and schedule all" in Posts, and they publish on their own, Tuesdays and Thursdays at 11:00 AM Mountain.</p>
@@ -181,6 +193,12 @@
       <h2>Automatic emails</h2>
       <p class="muted">Turn any of these off at any time. They only go to people who registered themselves, or to you.</p>
       <div id="automation"></div>
+      <form id="address-form" class="form">
+        <label>Mailing address printed at the bottom of article and newsletter emails (required before any are sent)
+          <input name="address" maxlength="200" placeholder="Business name, street, city, state ZIP"></label>
+        <button>Save address</button>
+      </form>
+      <p class="muted" id="subscriber-count"></p>
     </section>
 
     <section class="panel" id="links-panel">

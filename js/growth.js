@@ -11,7 +11,7 @@ const CATEGORIES = { education: 'Freight education', operations: 'Operational ch
   announcement: 'Announcement', poll: 'Question or poll', product: 'Hitchyard insight', invitation: 'Roundtable invitation' };
 const STATUSES = { identified: 'Identified', invited: 'Invited', interested: 'Interested', applied: 'Applied', member: 'Member', not_interested: 'Not interested' };
 const POST_STATUS = { draft: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected', publishing: 'Publishing', published: 'Published', failed: 'Failed' };
-let data, discovery, dash, rounds, articles, automation, topics, weekly, plan, transcripts, histories = {};
+let data, discovery, dash, rounds, articles, automation, topics, weekly, plan, transcripts, newsletters, histories = {};
 const PROBLEMS = { carrier_fall_offs: 'Carrier fall-offs', detention_disputes: 'Detention disputes', missing_paperwork: 'Missing paperwork', missed_pickups: 'Missed pickups', shipment_delays: 'Shipment delays', exception_communication: 'Exception communication and follow-up', other: 'Other' };
 const INTEREST = { unknown: 'Not discussed', yes: 'Would test', maybe: 'Maybe', no: 'No' };
 
@@ -61,7 +61,8 @@ async function load() {
   try { automation = await rpc('hy_automation'); } catch { automation = null; }
   try { topics = await rpc('hy_topics_list'); weekly = await rpc('hy_weekly'); plan = await rpc('hy_plan'); } catch { topics = null; weekly = null; plan = null; }
   try { transcripts = await rpc('hy_transcripts_list'); } catch { transcripts = null; }
-  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList(); switches(); weeklyList(); topicList(); transcriptList(); shareLinks();
+  try { newsletters = await rpc('hy_newsletters_list'); } catch { newsletters = null; }
+  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList(); switches(); weeklyList(); topicList(); transcriptList(); shareLinks(); newsletterList();
 }
 
 function stats() {
@@ -390,7 +391,7 @@ $('new-article').onsubmit = (e) => { e.preventDefault(); const f = e.target; act
 $('approve-all').onclick = act(async () => { const n = await rpc('hy_approve_all'); say(n ? `Approved and scheduled ${n} post${n === 1 ? '' : 's'}. They publish on their own.` : 'No drafts to approve.'); });
 
 // ---- automatic email switches ----
-const SWITCHES = { confirmation: 'Registration confirmation email', reminder: 'Reminder the day before the roundtable', followup: 'Thank-you and feedback email after the meeting', digest: 'Daily email to me with follow-ups that are due' };
+const SWITCHES = { newsletter: 'New-article emails and newsletters to subscribers', confirmation: 'Registration confirmation email', reminder: 'Reminder the day before the roundtable', followup: 'Thank-you and feedback email after the meeting', digest: 'Daily email to me with follow-ups that are due' };
 function switches() {
   $('automation-panel').hidden = !automation;
   if (!automation) return;
@@ -398,6 +399,10 @@ function switches() {
     const box = el('input', { type: 'checkbox', checked: automation[k], onchange: act(() => rpc('hy_set_automation', { p_key: k, p_on: box.checked })) });
     return el('label', { className: 'check' }, box, ` ${label}`);
   }));
+  const af = $('address-form');
+  af.elements.address.value = automation.address || '';
+  af.onsubmit = act(async (e) => { e.preventDefault(); await rpc('hy_set_address', { p_text: af.elements.address.value }); });
+  $('subscriber-count').textContent = `${automation.subscribers ?? 0} active subscribers.${automation.address ? '' : ' Add the mailing address above before anything is sent.'}`;
 }
 
 // ---- weekly routine, plan and opportunity queue ----
@@ -495,5 +500,33 @@ function shareLinks() {
     const url = `https://hitchyard.com/roundtable?ref=${ref}`;
     const b = el('button', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy'; } } }, 'Copy');
     return el('div', { className: 'row' }, el('span', {}, `${label}: ${url}`), b);
+  }));
+}
+
+function newsletterList() {
+  $('newsletter-panel').hidden = !newsletters;
+  if (!newsletters) return;
+  const form = $('new-newsletter');
+  form.onsubmit = act(async (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    await rpc('hy_save_newsletter', { p: { subject: f.get('subject'), body: f.get('body') } });
+    form.reset();
+  });
+  $('recap-start').onclick = () => {
+    const month = new Date().toLocaleString('en-US', { month: 'long' });
+    const items = (articles || []).filter((a) => a.status === 'published').slice(0, 5).map((a) => `- ${a.title}: https://hitchyard.com/blog/${a.slug}`).join('\n');
+    const next = (rounds || []).find((r) => r.status === 'scheduled');
+    form.elements.subject.value = `The Broker Ops Desk: ${month} recap`;
+    form.elements.body.value = `What we talked about\n(Write 3 to 5 sentences on the roundtable topic and the workarounds people shared. No names unless they said yes.)\n\nNew on the blog\n${items || '(No new articles.)'}\n\nMember spotlight\n(Optional. Only with the person's permission.)\n\nNext roundtable\n${next ? `${next.title}, ${when(next.starts_at)}${next.link ? '' : ''}. Save a seat: https://hitchyard.com/roundtable?ref=email` : '(Date to come.)'}\n\nOne question for you\n(What is the problem that cost you the most time this month? Reply to this email.)`;
+  };
+  $('newsletters').replaceChildren(...newsletters.map((n) => {
+    const status = n.status === 'draft' ? 'draft' : n.status === 'queued' ? `sending (${n.delivered} delivered)` : `sent to ${n.delivered}`;
+    const buttons = n.status === 'draft' ? [
+      el('button', { type: 'button', onclick: act(() => rpc('hy_newsletter_action', { p_id: n.id, p_action: 'test' })) }, 'Email me a test'),
+      el('button', { type: 'button', onclick: act(async () => { if (confirm('Send this to every subscriber? This cannot be undone.')) await rpc('hy_newsletter_action', { p_id: n.id, p_action: 'send' }); }) }, 'Send to subscribers'),
+      el('button', { type: 'button', onclick: act(() => rpc('hy_newsletter_action', { p_id: n.id, p_action: 'delete' })) }, 'Delete')] : [];
+    return el('details', {}, el('summary', {}, `${n.subject} (${status}${n.test_requested ? ', test requested' : ''})`),
+      el('pre', { className: 'muted', style: 'white-space:pre-wrap' }, n.body), ...buttons);
   }));
 }
