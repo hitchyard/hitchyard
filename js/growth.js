@@ -11,7 +11,7 @@ const CATEGORIES = { education: 'Freight education', operations: 'Operational ch
   announcement: 'Announcement', poll: 'Question or poll', product: 'Hitchyard insight', invitation: 'Roundtable invitation' };
 const STATUSES = { identified: 'Identified', invited: 'Invited', interested: 'Interested', applied: 'Applied', member: 'Member', not_interested: 'Not interested' };
 const POST_STATUS = { draft: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected', publishing: 'Publishing', published: 'Published', failed: 'Failed' };
-let data, discovery, dash, rounds, articles, automation, histories = {};
+let data, discovery, dash, rounds, articles, automation, topics, weekly, histories = {};
 const PROBLEMS = { carrier_fall_offs: 'Carrier fall-offs', detention_disputes: 'Detention disputes', missing_paperwork: 'Missing paperwork', missed_pickups: 'Missed pickups', shipment_delays: 'Shipment delays', exception_communication: 'Exception communication and follow-up', other: 'Other' };
 const INTEREST = { unknown: 'Not discussed', yes: 'Would test', maybe: 'Maybe', no: 'No' };
 
@@ -59,7 +59,8 @@ async function load() {
   try { dash = await rpc('hy_dashboard'); rounds = await rpc('hy_roundtables'); } catch { dash = null; rounds = null; }
   try { articles = await rpc('hy_articles_list'); } catch { articles = null; }
   try { automation = await rpc('hy_automation'); } catch { automation = null; }
-  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList(); switches();
+  try { topics = await rpc('hy_topics_list'); weekly = await rpc('hy_weekly'); } catch { topics = null; weekly = null; }
+  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList(); switches(); weeklyList(); topicList();
 }
 
 function stats() {
@@ -395,5 +396,33 @@ function switches() {
   $('automation').replaceChildren(...Object.entries(SWITCHES).map(([k, label]) => {
     const box = el('input', { type: 'checkbox', checked: automation[k], onchange: act(() => rpc('hy_set_automation', { p_key: k, p_on: box.checked })) });
     return el('label', { className: 'check' }, box, ` ${label}`);
+  }));
+}
+
+// ---- weekly routine and article ideas ----
+const ROUTINE = { find: 'Find and connect with potential customers', talk: 'Have meaningful conversations', learn: 'Learn about real business problems', follow: 'Follow up and build relationships', share: 'Share something useful', opportunity: 'Identify opportunities to test or sell a solution' };
+function weeklyList() {
+  $('weekly-panel').hidden = !weekly;
+  if (!weekly) return;
+  $('weekly').replaceChildren(...Object.entries(ROUTINE).map(([k, label]) => {
+    const box = el('input', { type: 'checkbox', checked: weekly.includes(k), onchange: act(() => rpc('hy_set_weekly', { p_step: k, p_done: box.checked })) });
+    return el('label', { className: 'check' }, box, ` ${label}`);
+  }));
+}
+function topicList() {
+  $('topics-panel').hidden = !topics;
+  if (!topics) return;
+  const form = $('new-topic');
+  form.onsubmit = act(async (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    await rpc('hy_save_topic', { p: { title: f.get('title'), angle: f.get('angle') } });
+    form.reset();
+  });
+  $('topics').replaceChildren(...topics.map((t) => {
+    const status = el('select', { onchange: act(() => rpc('hy_save_topic', { p: { id: t.id, status: status.value } })) },
+      ...['idea', 'drafted', 'used'].map((s) => el('option', { value: s, selected: s === t.status }, s)));
+    return el('div', { className: 'row' }, el('strong', {}, t.title), el('span', { className: 'muted' }, ` ${t.angle}`), status,
+      el('button', { type: 'button', onclick: act(() => rpc('hy_delete_topic', { p_id: t.id })) }, 'Remove'));
   }));
 }

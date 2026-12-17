@@ -13,6 +13,15 @@ recommend a fix, wait for a person to approve or reject it, and keep an audit lo
 - `vendor/`: self-hosted PDF.js and Tesseract.js, with their licenses
 - `vercel.json`: security headers
 
+## Growth engine (owner only, `/growth`)
+
+- `/` Broker Ops Desk, `/pilot` Exception Manager, `/roundtable` registration, `/blog` articles, `/feedback` post-meeting form
+- `growth.html`, `js/growth.js`: dashboard, prospect CRM (CSV import/export, history), customer discovery interviews,
+  roundtables and registrations, article editor, LinkedIn post queue, automatic-email switches, weekly routine, article ideas
+- `api/`: LinkedIn publishing and OAuth, roundtable mail and registration, daily follow-up digest, blog pages, billing, Stripe webhook
+- Schedules: `pg_cron` calls `/api/linkedin` and `/api/roundtable-mail`; Vercel Cron calls `/api/linkedin` and `/api/followups` daily
+- Environment variables are set in Vercel; none are committed. Every database change is a file in `supabase/migrations/`
+
 ## Run it
 
 1. Apply the file in `supabase/migrations/` to the Supabase project named in `js/app.js`
