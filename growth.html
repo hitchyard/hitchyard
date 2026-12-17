@@ -40,18 +40,56 @@
       <div id="calendar"></div>
     </section>
 
+    <section class="panel" id="method-panel">
+      <h2>The Hitchyard growth method</h2>
+      <ol class="muted">
+        <li><strong>Find people</strong> who might need the product.</li>
+        <li><strong>Build relationships</strong> before asking for anything.</li>
+        <li><strong>Understand their problems</strong> by talking with them directly.</li>
+        <li><strong>Find an opportunity</strong>: a recurring problem worth paying to solve.</li>
+        <li><strong>Test a solution</strong> with qualified people who volunteer.</li>
+        <li><strong>Get customers</strong> from successful tests.</li>
+        <li><strong>Share what you learn</strong> in useful posts and articles.</li>
+      </ol>
+    </section>
+
     <section class="panel" id="weekly-panel" hidden>
-      <h2>This week's routine</h2>
-      <p class="muted">Resets every Monday.</p>
+      <h2>This week</h2>
+      <p class="muted" id="weekly-progress"></p>
       <div id="weekly"></div>
+      <p><button type="button" id="weekly-reset" class="secondary">Clear this week's checks</button></p>
+      <form id="plan" class="form">
+        <h3>Weekly plan</h3>
+        <label>Main goal for the week <input name="goal" maxlength="300"></label>
+        <label>Three things that will make it happen
+          <input name="i0" maxlength="300"><input name="i1" maxlength="300"><input name="i2" maxlength="300"></label>
+        <label>What is slowing it down <input name="bottleneck" maxlength="300"></label>
+        <label>Target date <input name="target_date" type="date"></label>
+        <h3>Daily actions</h3>
+        <label>Monday <input name="d_mon" maxlength="300"></label>
+        <label>Tuesday <input name="d_tue" maxlength="300"></label>
+        <label>Wednesday <input name="d_wed" maxlength="300"></label>
+        <label>Thursday <input name="d_thu" maxlength="300"></label>
+        <label>Friday <input name="d_fri" maxlength="300"></label>
+        <h3>End-of-week review</h3>
+        <div id="review-checks"></div>
+        <label>What happened and what I learned <textarea name="result" maxlength="1500"></textarea></label>
+        <button>Save plan</button>
+        <button type="button" id="carry" class="secondary">Start from last week's plan</button>
+      </form>
+      <p class="muted" id="previous-plan"></p>
     </section>
 
     <section class="panel" id="topics-panel" hidden>
-      <h2>Article ideas</h2>
-      <p class="muted">Add a topic and a one-line angle. Send me the list and I write the next batch of articles from it.</p>
+      <h2>Topics and opportunities</h2>
+      <p class="muted">Capture what you hear: problems, repeated questions, product ideas, insights, post ideas and roundtable topics. One comment is not proof of demand; look for repetition. Items stay here week to week until you mark them addressed or parked.</p>
       <form id="new-topic" class="form">
-        <label>Topic <input name="title" required maxlength="140"></label>
-        <label>Angle <input name="angle" maxlength="500"></label>
+        <label>Type <select name="kind"></select></label>
+        <label>What was said or observed <input name="title" required maxlength="140"></label>
+        <label>Details <input name="angle" maxlength="500"></label>
+        <label>How often and how much it matters <input name="impact" maxlength="300"></label>
+        <label>What they do about it today <input name="workaround" maxlength="300"></label>
+        <label>Next step <input name="next_action" maxlength="300"></label>
         <button>Add</button>
       </form>
       <div id="topics"></div>

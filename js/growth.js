@@ -11,7 +11,7 @@ const CATEGORIES = { education: 'Freight education', operations: 'Operational ch
   announcement: 'Announcement', poll: 'Question or poll', product: 'Hitchyard insight', invitation: 'Roundtable invitation' };
 const STATUSES = { identified: 'Identified', invited: 'Invited', interested: 'Interested', applied: 'Applied', member: 'Member', not_interested: 'Not interested' };
 const POST_STATUS = { draft: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected', publishing: 'Publishing', published: 'Published', failed: 'Failed' };
-let data, discovery, dash, rounds, articles, automation, topics, weekly, histories = {};
+let data, discovery, dash, rounds, articles, automation, topics, weekly, plan, histories = {};
 const PROBLEMS = { carrier_fall_offs: 'Carrier fall-offs', detention_disputes: 'Detention disputes', missing_paperwork: 'Missing paperwork', missed_pickups: 'Missed pickups', shipment_delays: 'Shipment delays', exception_communication: 'Exception communication and follow-up', other: 'Other' };
 const INTEREST = { unknown: 'Not discussed', yes: 'Would test', maybe: 'Maybe', no: 'No' };
 
@@ -59,7 +59,7 @@ async function load() {
   try { dash = await rpc('hy_dashboard'); rounds = await rpc('hy_roundtables'); } catch { dash = null; rounds = null; }
   try { articles = await rpc('hy_articles_list'); } catch { articles = null; }
   try { automation = await rpc('hy_automation'); } catch { automation = null; }
-  try { topics = await rpc('hy_topics_list'); weekly = await rpc('hy_weekly'); } catch { topics = null; weekly = null; }
+  try { topics = await rpc('hy_topics_list'); weekly = await rpc('hy_weekly'); plan = await rpc('hy_plan'); } catch { topics = null; weekly = null; plan = null; }
   stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList(); switches(); weeklyList(); topicList();
 }
 
@@ -399,30 +399,69 @@ function switches() {
   }));
 }
 
-// ---- weekly routine and article ideas ----
+// ---- weekly routine, plan and opportunity queue ----
 const ROUTINE = { find: 'Find and connect with potential customers', talk: 'Have meaningful conversations', learn: 'Learn about real business problems', follow: 'Follow up and build relationships', share: 'Share something useful', opportunity: 'Identify opportunities to test or sell a solution' };
+const KINDS = { problem: 'Operational problem', question: 'Question that keeps coming up', opportunity: 'Product opportunity', insight: 'Industry insight', content: 'Post or article idea', roundtable: 'Roundtable topic' };
+const TOPIC_STATUS = { new: 'New', researching: 'Researching', validating: 'Validating', testing: 'Testing', addressed: 'Addressed', parked: 'Parked' };
+const DAYS = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday' };
+const REVIEW = ['I had meaningful customer conversations', 'I noticed repeated problems', 'I completed my follow-ups', 'I shared something useful', 'A problem may be ready for a deeper look or a test', 'I know what to continue, change or stop'];
+
 function weeklyList() {
   $('weekly-panel').hidden = !weekly;
   if (!weekly) return;
+  $('weekly-progress').textContent = `${weekly.length} of ${Object.keys(ROUTINE).length} done this week. It starts fresh every Monday.`;
   $('weekly').replaceChildren(...Object.entries(ROUTINE).map(([k, label]) => {
     const box = el('input', { type: 'checkbox', checked: weekly.includes(k), onchange: act(() => rpc('hy_set_weekly', { p_step: k, p_done: box.checked })) });
     return el('label', { className: 'check' }, box, ` ${label}`);
   }));
+  $('weekly-reset').onclick = act(() => rpc('hy_reset_weekly'));
+  const f = $('plan'), cur = plan?.current || {};
+  const set = (n, v) => { f.elements[n].value = v ?? ''; };
+  set('goal', cur.goal); set('bottleneck', cur.bottleneck); set('target_date', cur.target_date); set('result', cur.result);
+  [0, 1, 2].forEach((i) => set(`i${i}`, cur.ingredients?.[i]));
+  Object.keys(DAYS).forEach((d) => set(`d_${d}`, cur.daily?.[d]));
+  $('review-checks').replaceChildren(...REVIEW.map((label, i) => {
+    const box = el('input', { type: 'checkbox', name: `r${i}`, checked: !!cur.review?.[i] });
+    return el('label', { className: 'check' }, box, ` ${label}`);
+  }));
+  f.onsubmit = act(async (e) => {
+    e.preventDefault();
+    const g = (n) => f.elements[n].value.trim();
+    await rpc('hy_save_plan', { p: {
+      goal: g('goal'), bottleneck: g('bottleneck'), target_date: g('target_date'), result: g('result'),
+      ingredients: [g('i0'), g('i1'), g('i2')],
+      daily: Object.fromEntries(Object.keys(DAYS).map((d) => [d, g(`d_${d}`)])),
+      review: REVIEW.map((_, i) => f.elements[`r${i}`].checked) } });
+  });
+  $('carry').onclick = act(() => rpc('hy_carry_forward'));
+  const prev = plan?.previous;
+  $('previous-plan').textContent = prev ? `Last week's goal: ${prev.goal || 'none set'}. ${prev.result ? `Result: ${prev.result}` : 'No result recorded.'}` : '';
 }
+
 function topicList() {
   $('topics-panel').hidden = !topics;
   if (!topics) return;
   const form = $('new-topic');
+  form.elements.kind.replaceChildren(...Object.entries(KINDS).map(([k, v]) => el('option', { value: k }, v)));
   form.onsubmit = act(async (e) => {
     e.preventDefault();
     const f = new FormData(form);
-    await rpc('hy_save_topic', { p: { title: f.get('title'), angle: f.get('angle') } });
+    await rpc('hy_save_topic', { p: Object.fromEntries(['kind', 'title', 'angle', 'impact', 'workaround', 'next_action'].map((k) => [k, f.get(k)])) });
     form.reset();
   });
   $('topics').replaceChildren(...topics.map((t) => {
-    const status = el('select', { onchange: act(() => rpc('hy_save_topic', { p: { id: t.id, status: status.value } })) },
-      ...['idea', 'drafted', 'used'].map((s) => el('option', { value: s, selected: s === t.status }, s)));
-    return el('div', { className: 'row' }, el('strong', {}, t.title), el('span', { className: 'muted' }, ` ${t.angle}`), status,
-      el('button', { type: 'button', onclick: act(() => rpc('hy_delete_topic', { p_id: t.id })) }, 'Remove'));
+    const field = (name, label) => el('label', {}, `${label} `, el('input', { name, value: t[name] || '', maxLength: 500 }));
+    const f = el('form', { className: 'form' },
+      el('label', {}, 'Type ', el('select', { name: 'kind' }, ...Object.entries(KINDS).map(([k, v]) => el('option', { value: k, selected: k === t.kind }, v)))),
+      field('title', 'What was said'), field('angle', 'Details'), field('impact', 'How often and how much'),
+      field('workaround', 'What they do today'), field('next_action', 'Next step'),
+      el('label', {}, 'Status ', el('select', { name: 'status' }, ...Object.entries(TOPIC_STATUS).map(([k, v]) => el('option', { value: k, selected: k === t.status }, v)))),
+      el('button', {}, 'Save'),
+      el('button', { type: 'button', className: 'secondary', onclick: act(() => rpc('hy_delete_topic', { p_id: t.id })) }, 'Remove'));
+    f.onsubmit = act(async (e) => {
+      e.preventDefault();
+      await rpc('hy_save_topic', { p: { id: t.id, ...Object.fromEntries(new FormData(f)) } });
+    });
+    return el('details', {}, el('summary', {}, `${KINDS[t.kind]}: ${t.title} (${TOPIC_STATUS[t.status]})`), f);
   }));
 }
