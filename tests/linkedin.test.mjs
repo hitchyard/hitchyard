@@ -21,6 +21,7 @@ function world({ conn = null, due = [], li = () => new Response('{}', { status: 
       if (fn === 'hy_linkedin_set') { w.saved = args; return ok(null); }
       if (fn === 'hy_linkedin_clear') { w.cleared++; return ok(null); }
       if (fn === 'hy_linkedin_warned') { w.warned++; return ok(null); }
+      if (fn === 'hy_reschedule_stale') { w.rescheduled = (w.rescheduled || 0) + 1; return ok(0); }
       if (fn === 'hy_post_claim_due') { const d = w.due; w.due = []; return ok(d); }
       if (fn === 'hy_post_claim_one') return ok(args.p_id === 5 ? [{ id: 5, body: 'Hello', status: 'publishing' }] : []);
       if (fn === 'hy_post_result') { w.results.push(args); return ok(args.p_ok ? 'published' : args.p_retry ? 'retry' : 'failed'); }
