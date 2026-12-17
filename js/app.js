@@ -202,7 +202,7 @@ async function billing() {
     rows.push(el('h3', { textContent: 'Choose a plan' }), el('div', { className: 'plans' },
       ...(b.founding ? [el('button', { type: 'button', onclick: () => run(() => stripePage('checkout', 'founding')) },
         el('strong', { textContent: 'Founding Partner Rate: $249 a month for 6 months, then $349' }),
-        el('span', { className: 'muted', textContent: 'Shipment Exception Desk · for our first design partners' }))] : []),
+        el('span', { className: 'muted', textContent: 'Shipment Exception Desk · Founding Rate' }))] : []),
       ...PLANS.map((p) => el('button', { type: 'button', onclick: () => run(() => stripePage('checkout', p.plan)) },
         el('strong', { textContent: `${p.name}: $${p.price.toLocaleString('en-US')} a month` }),
         el('span', { className: 'muted', textContent: p.detail })))));
