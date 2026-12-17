@@ -40,6 +40,23 @@
       <div id="calendar"></div>
     </section>
 
+    <section class="panel" id="weekly-panel" hidden>
+      <h2>This week's routine</h2>
+      <p class="muted">Resets every Monday.</p>
+      <div id="weekly"></div>
+    </section>
+
+    <section class="panel" id="topics-panel" hidden>
+      <h2>Article ideas</h2>
+      <p class="muted">Add a topic and a one-line angle. Send me the list and I write the next batch of articles from it.</p>
+      <form id="new-topic" class="form">
+        <label>Topic <input name="title" required maxlength="140"></label>
+        <label>Angle <input name="angle" maxlength="500"></label>
+        <button>Add</button>
+      </form>
+      <div id="topics"></div>
+    </section>
+
     <section class="panel" id="articles-panel">
       <h2>Articles and automatic posts</h2>
       <p class="muted">Write or paste an article. Publishing it puts it on <a href="/blog">hitchyard.com/blog</a> and drafts LinkedIn posts from it automatically: one intro and one for each "## Heading" section. Then use "Approve and schedule all" in Posts, and they publish on their own, Tuesdays and Thursdays at 11:00 AM Mountain.</p>
