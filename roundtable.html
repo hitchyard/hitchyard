@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freight Ops Roundtable for Independent Freight Brokers | Hitchyard</title>
+<meta name="description" content="A free monthly 45-minute conversation for independent freight brokers about one real operational problem at a time.">
+<link rel="canonical" href="https://hitchyard.com/roundtable">
+<meta property="og:title" content="Freight Ops Roundtable | Hitchyard">
+<meta property="og:description" content="A free monthly 45-minute conversation for independent freight brokers about one real operational problem.">
+<meta property="og:url" content="https://hitchyard.com/roundtable">
+<meta property="og:image" content="https://hitchyard.com/assets/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#253746">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="top">
+  <p class="brand"><a href="/"><img src="assets/logo.svg" alt="" width="28" height="32">Hitchyard</a></p>
+  <div class="account"><a class="navlink" href="/">Ops Desk</a><a class="navlink" href="/pilot">Exception Manager</a></div>
+</header>
+<main class="lp">
+  <div id="message" role="status" aria-live="polite"></div>
+  <div class="hero">
+    <h1>Freight Ops Roundtable</h1>
+    <p class="lead">One real operational problem a month. 45 minutes. Free.</p>
+    <p id="next" class="lead"></p>
+    <a class="cta" href="#register">Save my seat</a>
+  </div>
+  <div class="tiles">
+    <div class="tile"><h3>One problem</h3><p>Missing PODs, fall-offs, detention. One at a time.</p></div>
+    <div class="tile"><h3>Real brokers</h3><p>Independent brokers who run their own desk.</p></div>
+    <div class="tile"><h3>Free</h3><p>No pitch. Just practical fixes.</p></div>
+  </div>
+  <form id="register" class="panel signup-card" method="post">
+    <h2>Save my seat</h2>
+    <label>Full name <input name="person" required maxlength="80" autocomplete="name"></label>
+    <label>Work email <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+    <label>Company or brokerage <input name="company" required maxlength="100" autocomplete="organization"></label>
+    <label>Role <input name="role" required maxlength="80" autocomplete="organization-title"></label>
+    <label>Biggest daily problem
+      <select name="challenge" required>
+        <option value="">Choose one</option>
+        <option>Missing proof of delivery</option>
+        <option>Carrier fall-offs</option>
+        <option>Detention disputes</option>
+        <option>Appointment delays</option>
+        <option>Shipment documentation</option>
+        <option>Other</option>
+      </select>
+    </label>
+    <label class="trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+    <button id="register-button">Save my seat</button>
+  </form>
+  <div id="thanks" class="panel thanks-card" hidden>
+    <h2 id="thanks-title">You are registered</h2>
+    <p id="thanks-text"></p>
+  </div>
+  <p class="muted foot"><a href="/privacy">Privacy</a></p>
+</main>
+<script type="module" src="js/analytics.js"></script>
+<script type="module" src="js/roundtable.js"></script>
+</body>
+</html>

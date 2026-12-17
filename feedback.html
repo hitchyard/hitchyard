@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Roundtable feedback | Hitchyard</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="top"><p class="brand"><a href="/"><img src="assets/logo.svg" alt="" width="28" height="32">Hitchyard</a></p></header>
+<main class="lp">
+  <div id="message" role="status" aria-live="polite"></div>
+  <form id="feedback" class="panel signup-card" method="post">
+    <h2>How was the roundtable?</h2>
+    <label>Rating
+      <select name="rating" required><option value="">Choose</option><option value="5">5 Great</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1 Poor</option></select>
+    </label>
+    <label>What would make the next one better? (optional) <textarea name="text" maxlength="1000"></textarea></label>
+    <button>Send feedback</button>
+  </form>
+  <div id="thanks" class="panel thanks-card" hidden><h2>Thank you</h2><p>Your feedback helps shape the next roundtable.</p></div>
+</main>
+<script type="module" src="js/feedback.js"></script>
+</body>
+</html>
