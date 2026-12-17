@@ -40,11 +40,11 @@ test('a bad email shows the database message; other errors stay generic', async 
 });
 test('the unsubscribe link only shows a button; the change needs a POST', async () => {
   const w = world();
-  const page = await unsubscribe(new Request(`https://x.test/api/unsubscribe?t=${TOKEN}`), env, w.send);
+  const page = await unsubscribe(new Request(`https://x.test/api/subscribe?t=${TOKEN}`), env, w.send);
   assert.match(await page.text(), /<button>Unsubscribe<\/button>/); assert.equal(w.rpcs.length, 0);
-  const done = await unsubscribe(new Request('https://x.test/api/unsubscribe', { method: 'POST', body: new URLSearchParams({ t: TOKEN }) }), env, w.send);
+  const done = await unsubscribe(new Request('https://x.test/api/subscribe', { method: 'POST', body: new URLSearchParams({ t: TOKEN }) }), env, w.send);
   assert.match(await done.text(), /You are unsubscribed/); assert.deepEqual(w.rpcs[0], ['hy_unsubscribe', { p_token: TOKEN }]);
-  const bad = await unsubscribe(new Request('https://x.test/api/unsubscribe?t=nope'), env, w.send);
+  const bad = await unsubscribe(new Request('https://x.test/api/subscribe?t=nope'), env, w.send);
   assert.match(await bad.text(), /not valid/);
 });
 test('a new article goes to each subscriber with an unsubscribe link, the address, and is marked sent', async () => {
@@ -53,7 +53,7 @@ test('a new article goes to each subscriber with an unsubscribe link, the addres
   assert.equal(out.articles, 1); assert.equal(w.mails.length, 1);
   const m = w.mails[0];
   assert.deepEqual(m.to, ['a@b.co']); assert.equal(m.subject, 'TONU proof');
-  assert.match(m.text, /Hi Ann,/); assert.match(m.text, /hitchyard\.com\/blog\/tonu/); assert.match(m.text, /1 Main St, Provo UT/); assert.match(m.text, new RegExp(`api/unsubscribe\\?t=${TOKEN}`));
+  assert.match(m.text, /Hi Ann,/); assert.match(m.text, /hitchyard\.com\/blog\/tonu/); assert.match(m.text, /1 Main St, Provo UT/); assert.match(m.text, new RegExp(`api/subscribe\\?t=${TOKEN}`));
   assert.ok(m.headers['List-Unsubscribe'].includes(TOKEN));
   assert.deepEqual(w.rpcs.find((x) => x[0] === 'hy_digest_mark')[1], { p_article: 7, p_ids: [1] });
 });
@@ -73,4 +73,17 @@ test('a test newsletter goes only to the owner; a real one goes to subscribers a
   out = await sendMailings(c, w.send);
   assert.equal(out.newsletter, 2); assert.equal(w.mails.length, 2); assert.match(w.mails[0].text, /Hi there,/);
   assert.deepEqual(w.rpcs.find((x) => x[0] === 'hy_newsletter_mark')[1], { p_id: 3, p_ids: [1, 2] });
+});
+
+test('the single function routes JSON to subscribe and a form post to unsubscribe', async () => {
+  const { POST } = await import('../api/subscribe.mjs');
+  const seen = [], realFetch = globalThis.fetch;
+  globalThis.fetch = async (u, i) => { seen.push(String(u).split('/rpc/')[1]); return new Response('true', { status: 200 }); };
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'svc';
+  try {
+    await POST(new Request('https://x.test/api/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'a@b.co' }) }));
+    const page = await POST(new Request('https://x.test/api/subscribe', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `t=${TOKEN}` }));
+    assert.match(await page.text(), /You are unsubscribed/);
+  } finally { globalThis.fetch = realFetch; }
+  assert.deepEqual(seen, ['hy_subscribe', 'hy_unsubscribe']);
 });

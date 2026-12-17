@@ -33,8 +33,8 @@ export async function unsubscribe(request, env, send = fetch) {
 }
 
 const footer = (c, address, token) => `\n\n--\nThe Broker Ops Desk, by Hitchyard\n${address}\n` +
-  (token ? `Stop these emails: ${c.site}/api/unsubscribe?t=${token}\n` : '(Test copy: real emails include an unsubscribe link.)\n');
-const headersFor = (c, token) => (token ? { 'List-Unsubscribe': `<${c.site}/api/unsubscribe?t=${token}>` } : undefined);
+  (token ? `Stop these emails: ${c.site}/api/subscribe?t=${token}\n` : '(Test copy: real emails include an unsubscribe link.)\n');
+const headersFor = (c, token) => (token ? { 'List-Unsubscribe': `<${c.site}/api/subscribe?t=${token}>` } : undefined);
 
 // Called by the scheduler. Sends new-article emails and queued newsletters, up to 100 people each time.
 export async function sendMailings(c, send = fetch) {
