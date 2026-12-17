@@ -61,7 +61,7 @@ async function load() {
   try { automation = await rpc('hy_automation'); } catch { automation = null; }
   try { topics = await rpc('hy_topics_list'); weekly = await rpc('hy_weekly'); plan = await rpc('hy_plan'); } catch { topics = null; weekly = null; plan = null; }
   try { transcripts = await rpc('hy_transcripts_list'); } catch { transcripts = null; }
-  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList(); switches(); weeklyList(); topicList(); transcriptList();
+  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList(); switches(); weeklyList(); topicList(); transcriptList(); shareLinks();
 }
 
 function stats() {
@@ -486,5 +486,14 @@ function transcriptList() {
       el('span', {}, `${t.title}, ${t.held_on}: ${t.words} words, ${t.entries} entries in the list, ${done ? 'processed' : 'waiting to be processed'}`),
       el('button', { type: 'button', onclick: act(() => rpc('hy_set_transcript', { p_id: t.id, p_status: done ? 'new' : 'processed' })) }, done ? 'Mark not processed' : 'Mark processed'),
       el('button', { type: 'button', onclick: act(() => rpc('hy_delete_transcript', { p_id: t.id })) }, 'Delete'));
+  }));
+}
+
+const SHARE = { 'LinkedIn post': 'linkedin-post', 'Direct message': 'dm', 'Email': 'email', 'Introduction from someone': 'referral', 'Article': 'blog' };
+function shareLinks() {
+  $('share-links').replaceChildren(...Object.entries(SHARE).map(([label, ref]) => {
+    const url = `https://hitchyard.com/roundtable?ref=${ref}`;
+    const b = el('button', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy'; } } }, 'Copy');
+    return el('div', { className: 'row' }, el('span', {}, `${label}: ${url}`), b);
   }));
 }
