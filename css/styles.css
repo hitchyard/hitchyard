@@ -117,3 +117,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 .lp .signup-card button{width:100%;border-radius:99px;padding:13px;font-weight:600}
 .lp .thanks-card{max-width:480px;margin:0 auto 24px;text-align:center;border-radius:18px}
 .lp .thanks-card h2{font:700 1.8rem/1.2 system-ui,sans-serif;text-transform:none;color:var(--ink)}
+.legal{max-width:720px;padding-top:40px}
+.legal h1{font:700 2.2rem/1.15 system-ui,sans-serif;letter-spacing:-.02em;text-align:left}
+.legal h2{font:700 1.15rem/1.3 system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink);margin:28px 0 6px}
+.legal p,.legal li{line-height:1.6}
