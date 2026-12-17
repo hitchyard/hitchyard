@@ -50,8 +50,8 @@ export async function sendMailings(c, send = fetch) {
   const n = await rpc(c, send, 'hy_newsletter_due', {}, true);
   if (n.status !== 'ok' || !n.newsletter) return out;
   if (n.test) {
-    await mail(c, send, [{ to: [c.admin], subject: `[Test] ${n.newsletter.subject}`, text: `${n.newsletter.body}${footer(c, n.address, null)}` }]);
-    return { ...out, test: true };
+    const sent = await mail(c, send, [{ to: [c.admin], subject: `[Test] ${n.newsletter.subject}`, text: `${n.newsletter.body}${footer(c, n.address, null)}` }]);
+    return { ...out, test: true, testSent: sent };
   }
   const ok = await mail(c, send, n.subscribers.map((s) => ({ to: [s.email], subject: n.newsletter.subject, headers: headersFor(c, s.token),
     text: `Hi ${first(s.name || 'there')},\n\n${n.newsletter.body}${footer(c, n.address, s.token)}` })));

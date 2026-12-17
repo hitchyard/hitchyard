@@ -25,6 +25,7 @@ export async function mail(c, send, messages) {
   const res = await send('https://api.resend.com/emails/batch', { method: 'POST',
     headers: { Authorization: `Bearer ${c.mailKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(messages.map((m) => ({ from: c.mailFrom, reply_to: c.admin, ...m }))) });
+  if (!res.ok) console.error(`Resend refused the email (${res.status}): ${String(await res.text().catch(() => '')).slice(0, 300)}`);
   return res.ok;
 }
 export const first = (n) => String(n).trim().split(/\s+/)[0].slice(0, 40);
