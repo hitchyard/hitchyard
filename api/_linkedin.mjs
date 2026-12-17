@@ -149,6 +149,7 @@ export async function run(c, send, now = Date.now()) {
     if (sent) await rpc(c, send, 'hy_linkedin_warned');
   }
   if (left <= 0) return { status: 'expired', published: 0 };
+  await rpc(c, send, 'hy_reschedule_stale').catch(() => null);
   const due = await rpc(c, send, 'hy_post_claim_due', { p_limit: 5 });
   const out = { status: 'ok', published: 0, retry: 0, failed: 0 };
   for (const post of due || []) {
