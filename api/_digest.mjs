@@ -32,7 +32,7 @@ export async function unsubscribe(request, env, send = fetch) {
   return page('Unsubscribe', `<form method="post"><input type="hidden" name="t" value="${t}"><p>Stop emails from The Broker Ops Desk?</p><button>Unsubscribe</button></form>`);
 }
 
-const footer = (c, address, token) => `\n\n--\nThe Broker Ops Desk, by Hitchyard\n${address}\n` +
+const footer = (c, address, token) => `\n\n--\nThe Broker Ops Desk\n${address}\n` +
   (token ? `Stop these emails: ${c.site}/api/subscribe?t=${token}\n` : '(Test copy: real emails include an unsubscribe link.)\n');
 const headersFor = (c, token) => (token ? { 'List-Unsubscribe': `<${c.site}/api/subscribe?t=${token}>` } : undefined);
 

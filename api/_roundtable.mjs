@@ -30,7 +30,7 @@ export async function mail(c, send, messages) {
 }
 export const first = (n) => String(n).trim().split(/\s+/)[0].slice(0, 40);
 export const whenText = (iso) => new Date(iso).toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Denver' }) + ' Mountain time';
-const sign = '\nThe Broker Ops Desk, by Hitchyard\nReply to this email if you would like to stop hearing from us.\n';
+const sign = '\nThe Broker Ops Desk\nReply to this email if you would like to stop hearing from us.\n';
 
 export async function register(request, env, send = fetch) {
   const c = settings(env);
