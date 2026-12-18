@@ -11,7 +11,7 @@ const CATEGORIES = { education: 'Freight education', operations: 'Operational ch
   announcement: 'Announcement', poll: 'Question or poll', product: 'Hitchyard insight', invitation: 'Roundtable invitation' };
 const STATUSES = { identified: 'Identified', invited: 'Invited', interested: 'Interested', applied: 'Applied', member: 'Member', not_interested: 'Not interested' };
 const POST_STATUS = { draft: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected', publishing: 'Publishing', published: 'Published', failed: 'Failed' };
-let data, discovery, dash, rounds, articles, automation, topics, weekly, plan, transcripts, newsletters, histories = {};
+let data, discovery, dash, rounds, articles, automation, topics, weekly, plan, transcripts, newsletters, channels, strategyReport, strategyPick = 'speaking', histories = {};
 const PROBLEMS = { carrier_fall_offs: 'Carrier fall-offs', detention_disputes: 'Detention disputes', missing_paperwork: 'Missing paperwork', missed_pickups: 'Missed pickups', shipment_delays: 'Shipment delays', exception_communication: 'Exception communication and follow-up', other: 'Other' };
 const INTEREST = { unknown: 'Not discussed', yes: 'Would test', maybe: 'Maybe', no: 'No' };
 
@@ -62,7 +62,8 @@ async function load() {
   try { topics = await rpc('hy_topics_list'); weekly = await rpc('hy_weekly'); plan = await rpc('hy_plan'); } catch { topics = null; weekly = null; plan = null; }
   try { transcripts = await rpc('hy_transcripts_list'); } catch { transcripts = null; }
   try { newsletters = await rpc('hy_newsletters_list'); } catch { newsletters = null; }
-  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList(); switches(); weeklyList(); topicList(); transcriptList(); shareLinks(); newsletterList();
+  try { channels = await rpc('hy_channels_list'); strategyReport = await rpc('hy_strategy_report'); } catch { channels = null; strategyReport = null; }
+  stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList(); switches(); weeklyList(); topicList(); transcriptList(); shareLinks(); newsletterList(); channelList();
 }
 
 function stats() {
@@ -290,6 +291,7 @@ function due() {
   const today = new Date().toISOString().slice(0, 10), items = [];
   for (const p of data.prospects) if (p.follow_up && p.follow_up <= today && !['member', 'not_interested'].includes(p.status)) items.push([p.follow_up, `${p.name}${p.company ? `, ${p.company}` : ''} (${STATUSES[p.status]})`, p.notes]);
   for (const i of discovery?.interviews || []) if (i.follow_up && i.follow_up <= today) items.push([i.follow_up, `Interview: ${i.who}${i.company ? `, ${i.company}` : ''}`, i.follow_up_note]);
+  for (const c of channels || []) if (c.follow_up && c.follow_up <= today && !['done', 'declined', 'parked'].includes(c.status)) items.push([c.follow_up, `${STRATEGIES[c.strategy]}: ${c.name}`, c.next_action]);
   items.sort();
   $('due').hidden = !items.length;
   $('due-list').replaceChildren(...items.map(([d, t, n]) => el('p', {}, el('strong', { textContent: t }), ` · due ${d}`, n ? el('span', { className: 'muted', textContent: ` · ${n}` }) : '')));
@@ -500,6 +502,62 @@ function shareLinks() {
     const url = `https://hitchyard.com/roundtable?ref=${ref}`;
     const b = el('button', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy'; } } }, 'Copy');
     return el('div', { className: 'row' }, el('span', {}, `${label}: ${url}`), b);
+  }));
+}
+
+// ---- the six Get Clients Now strategies, one list ----
+const STRATEGIES = { direct: 'Direct contact and follow-up', networking: 'Networking and referrals', speaking: 'Public speaking', publicity: 'Writing and publicity', events: 'Promotional events', advertising: 'Advertising' };
+const STRATEGY_HINT = {
+  direct: 'People go in Prospects below. Add an item here only for a group or a campaign, such as a list you are working through.',
+  networking: 'Associations, referral partners and the people who can introduce you. Record who introduced whom.',
+  speaking: 'Podcasts, webinars, association meetings and conference sessions that take guests or speakers.',
+  publicity: 'Publications, newsletters and editors that take guest articles or interviews. Your own blog is under Articles.',
+  events: 'Events you attend or sponsor. Your own roundtables are under Roundtables below.',
+  advertising: 'Sponsorships and ads. Put the price in Cost so each channel shows what it cost per sign-up.',
+};
+const CH_STATUS = { idea: 'Idea', researching: 'Researching', contacted: 'Contacted', in_talks: 'In talks', booked: 'Booked', done: 'Done', declined: 'Declined', parked: 'Parked' };
+const money = (n) => `$${Number(n || 0).toFixed(2).replace(/\.00$/, '')}`;
+function channelList() {
+  $('channels-panel').hidden = !channels;
+  if (!channels) return;
+  $('strategy-report').replaceChildren(...strategyReport.map((r) => el('div', { className: 'row' },
+    el('strong', { textContent: STRATEGIES[r.strategy] }),
+    el('span', { className: 'muted', textContent: ` · ${r.items} listed, ${r.moving} moving, ${r.done} booked or done, ${r.due} due, ${money(r.cost)} spent, ${r.signups} ${r.signups === 1 ? 'sign-up' : 'sign-ups'}` }),
+    el('button', { type: 'button', className: 'quiet', onclick: () => { strategyPick = r.strategy; channelList(); } }, 'Open'))));
+  const pick = $('channel-strategy');
+  pick.replaceChildren(...Object.entries(STRATEGIES).map(([k, v]) => el('option', { value: k, selected: k === strategyPick }, v)));
+  pick.onchange = () => { strategyPick = pick.value; channelList(); };
+  $('channel-hint').textContent = STRATEGY_HINT[strategyPick];
+  const form = $('new-channel');
+  form.onsubmit = act(async (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    await rpc('hy_channel_save', { p: { strategy: strategyPick, ...Object.fromEntries(['name', 'organization', 'url', 'next_action', 'follow_up'].map((k) => [k, f.get(k)])) } });
+    form.reset();
+  });
+  $('channels').replaceChildren(...channels.filter((c) => c.strategy === strategyPick).map((c) => {
+    const text = (name, label, max = 300) => el('label', {}, `${label} `, el('input', { name, value: c[name] || '', maxLength: max }));
+    const link = `https://hitchyard.com/roundtable?ref=${c.ref}`;
+    const copy = el('button', { type: 'button', className: 'quiet', onclick: async () => { try { await navigator.clipboard.writeText(link); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select and copy'; } } }, 'Copy link');
+    const f = el('form', { className: 'form' },
+      text('name', 'Name', 120), text('organization', 'Organization or host', 120), text('contact', 'Contact', 160), text('url', 'Link to their page'),
+      el('label', {}, 'Status ', el('select', { name: 'status' }, ...Object.entries(CH_STATUS).map(([k, v]) => el('option', { value: k, selected: k === c.status }, v)))),
+      el('label', {}, 'Cost ', el('input', { name: 'cost', type: 'number', min: '0', step: '0.01', value: c.cost })),
+      text('next_action', 'Next step'),
+      el('label', {}, 'Follow up on ', el('input', { name: 'follow_up', type: 'date', value: c.follow_up || '' })),
+      el('label', {}, 'Event date ', el('input', { name: 'event_date', type: 'date', value: c.event_date || '' })),
+      text('result', 'Result', 500), text('notes', 'Notes', 1000),
+      el('button', {}, 'Save'),
+      el('button', { type: 'button', className: 'secondary', onclick: act(() => rpc('hy_channel_delete', { p_id: c.id })) }, 'Remove'));
+    f.onsubmit = act(async (e) => {
+      e.preventDefault();
+      await rpc('hy_channel_save', { p: { id: c.id, ...Object.fromEntries(new FormData(f)) } });
+    });
+    const when_ = c.event_date ? `, ${c.event_date}` : '';
+    return el('details', {}, el('summary', {}, `${c.name} (${CH_STATUS[c.status]}${when_}${c.follow_up ? `, follow up ${c.follow_up}` : ''}, ${c.signups} ${c.signups === 1 ? 'sign-up' : 'sign-ups'})`),
+      c.source === 'research' ? el('p', { className: 'muted', textContent: 'From public research. Check the details before relying on them.' }) : '',
+      c.url ? el('p', {}, el('a', { href: c.url, target: '_blank', rel: 'noopener noreferrer', textContent: c.url })) : '',
+      el('p', { className: 'muted', textContent: `Tracking link: ${link}` }), copy, f);
   }));
 }
 

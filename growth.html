@@ -95,6 +95,25 @@
       <div id="topics"></div>
     </section>
 
+    <section class="panel" id="channels-panel" hidden>
+      <h2>Six ways to reach people</h2>
+      <p class="muted">Every channel feeds the same list: direct contact, networking and referrals, public speaking, writing and publicity, promotional events, and advertising. Each opportunity has its own link, so sign-ups are counted for the channel that brought them. Nothing is contacted automatically.</p>
+      <div id="strategy-report"></div>
+      <div class="form" id="channel-filter">
+        <label>Show <select id="channel-strategy"></select></label>
+      </div>
+      <p class="muted" id="channel-hint"></p>
+      <form id="new-channel" class="form">
+        <label>Name <input name="name" required maxlength="120"></label>
+        <label>Organization or host <input name="organization" maxlength="120"></label>
+        <label>Link to their page <input name="url" maxlength="300"></label>
+        <label>Next step <input name="next_action" maxlength="300"></label>
+        <label>Follow up on <input name="follow_up" type="date"></label>
+        <button>Add</button>
+      </form>
+      <div id="channels"></div>
+    </section>
+
     <section class="panel" id="transcripts-panel" hidden>
       <h2>Call transcripts</h2>
       <p class="muted">Paste the transcript of a roundtable or discovery call (only with everyone's consent). It is stored privately and never shown on the site. Then tell me to process it: I pull out the problems, questions and ideas into the list above, anonymized, and draft an article for you to approve.</p>
