@@ -1,3 +1,4 @@
+import { htmlFromText } from './_emailhtml.mjs';
 // Freight Ops Roundtable: registration (public), reminders and follow-ups (scheduler), feedback emails.
 // Rules live in supabase/migrations/20261227_hitchyard_crm.sql. Emails go out through Resend and only go
 // to people who registered themselves.
@@ -24,7 +25,7 @@ export async function mail(c, send, messages) {
   if (!c.mailKey || !messages.length) return false;
   const res = await send('https://api.resend.com/emails/batch', { method: 'POST',
     headers: { Authorization: `Bearer ${c.mailKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(messages.map((m) => ({ from: c.mailFrom, reply_to: c.admin, ...m }))) });
+    body: JSON.stringify(messages.map((m) => ({ from: c.mailFrom, reply_to: c.admin, ...m, html: m.html || (m.text && htmlFromText(m.text)) || undefined }))) });
   if (!res.ok) console.error(`Resend refused the email (${res.status}): ${String(await res.text().catch(() => '')).slice(0, 300)}`);
   return res.ok;
 }

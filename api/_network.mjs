@@ -1,3 +1,4 @@
+import { htmlFromText } from './_emailhtml.mjs';
 // Ops Desk operations: save an application and send the welcome and owner emails,
 // and let the owner send a roundtable invitation. Emails go out through Resend.
 const STAGES = ['applied', 'interviewee', 'tester', 'pilot', 'paying', 'not_interested'];
@@ -26,7 +27,7 @@ async function mail(c, send, messages) {
   if (!c.key) return { sent: 0, error: 'Email is not set up yet.' };
   let sent = 0;
   for (let i = 0; i < messages.length; i += 100) {
-    const batch = messages.slice(i, i + 100).map((m) => ({ from: c.from, reply_to: c.admin, ...m }));
+    const batch = messages.slice(i, i + 100).map((m) => ({ from: c.from, reply_to: c.admin, ...m, html: m.html || (m.text && htmlFromText(m.text)) || undefined }));
     const res = await send('https://api.resend.com/emails/batch', {
       method: 'POST',
       headers: { Authorization: `Bearer ${c.key}`, 'Content-Type': 'application/json' },
