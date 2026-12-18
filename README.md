@@ -39,6 +39,8 @@ growth method and are implemented (interviews, test interest, qualified testing 
 
 **Email to subscribers:** people opt in with a checkbox on the roundtable form or the blog form. New articles are emailed to subscribers who joined before publication; newsletters are written on `/growth`, tested, then sent by one click. Each email has an unsubscribe link (served by `api/subscribe.mjs`; Vercel's free plan allows at most 12 functions in `api/`, and there are now exactly 12) and the mailing address saved on `/growth`; nothing sends without that address and the switch on.
 
+**Recorded calls arrive by themselves:** Fathom (free plan) records and transcribes a Google Meet call, then calls `https://hitchyard.com/api/receive-email?from=fathom` (handled in `api/_fathom.mjs`, no extra function). The signature is checked with `FATHOM_WEBHOOK_SECRET`, the transcript is saved privately (`hy_transcript_ingest`), repeats are ignored, and it is linked to the roundtable held that day. It then appears under Call transcripts on `/growth`. The payload field names are read tolerantly and have not been confirmed against a real Fathom call yet.
+
 **Not automated:** turning a transcript into queue entries and an article draft. That is done on request in a Claude chat (no paid AI key, nothing goes live without approval). A self-hosted Dify/Groq step was not built because no such service is connected.
 
 **Remaining work:** LinkedIn app approval (posts go out by copy and paste until then); Resend sending-domain verification for emails;
