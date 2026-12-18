@@ -8,7 +8,7 @@ const SUPABASE_URL = 'https://sdhwpzwbwtpkrfrcqxlw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__KZfPSQoMoen5PtPF1pRxQ_hg2LbzFF';
 
 // Emailed documents go to <team code>@ this domain (supabase/functions/receive-email).
-const INTAKE_DOMAIN = 'hitchyard.com';
+const INTAKE_DOMAIN = 'in.hitchyard.com';
 
 const $ = (id) => document.getElementById(id);
 const TYPES = {

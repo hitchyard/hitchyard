@@ -89,11 +89,11 @@ Supabase, Authentication, Sign In / Providers, Email.
 
 ## Email intake
 
-Each team forwards paperwork to `<code>@hitchyard.com`. Resend receives it and calls
+Each team forwards paperwork to `<code>@in.hitchyard.com`. Resend receives it and calls
 `api/receive-email.mjs` on Vercel (it checks Resend signature).
 Files wait in `hy_inbox` until a member reads and files them, then the file is deleted.
 
-Setup: in Resend, add `hitchyard.com` with sending and receiving on, and a webhook for `email.received`
+Setup: in Resend, add `in.hitchyard.com` with receiving on (the root domain keeps Cloudflare Email Routing for replies to opsdesk@), and a webhook for `email.received`
 pointing at `https://sdhwpzwbwtpkrfrcqxlw.supabase.co/functions/v1/receive-email`.
 In Supabase, set the function secrets `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET`.
 

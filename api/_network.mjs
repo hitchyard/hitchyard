@@ -8,7 +8,7 @@ const settings = (env) => ({
   anon: env.SUPABASE_ANON_KEY || 'sb_publishable__KZfPSQoMoen5PtPF1pRxQ_hg2LbzFF',
   key: env.RESEND_API_KEY,
   from: env.MAIL_FROM || 'The Broker Ops Desk <opsdesk@hitchyard.com>',
-  // Replies go to a real inbox: mail sent to @hitchyard.com is received by the intake system.
+  // Replies go to a real inbox: replies to opsdesk@hitchyard.com are forwarded by Cloudflare Email Routing.
   admin: env.ADMIN_EMAIL || 'hitchyard@gmail.com',
 });
 
