@@ -32,8 +32,15 @@ export async function unsubscribe(request, env, send = fetch) {
   return page('Unsubscribe', `<form method="post"><input type="hidden" name="t" value="${t}"><p>Stop emails from The Broker Ops Desk?</p><button>Unsubscribe</button></form>`);
 }
 
-const footer = (c, address, token) => `\n\nThe Broker Ops Desk\n\n--\n${String(address || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean).join(', ')}\n` +
-  (token ? `Stop these emails: ${c.site}/api/subscribe?t=${token}\n` : '(Test copy: real emails include an unsubscribe link.)\n');
+const TAGLINE = 'Industry insight. Operational intelligence. Better relationships.';
+const PHONE = '385-202-6149';
+const footer = (c, address, token) => {
+  const lines = String(address || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  const first = [lines[0], c.phone || PHONE].filter(Boolean).join(' · ');
+  const rest = lines.slice(1).join(', ');
+  return `\n\nThe Broker Ops Desk\n${TAGLINE}\n\n${first}\n${rest ? `${rest}\n` : ''}\n` +
+    (token ? `Unsubscribe: ${c.site}/api/subscribe?t=${token}\n` : '(Test copy: real emails include an unsubscribe link.)\n');
+};
 const headersFor = (c, token) => (token ? { 'List-Unsubscribe': `<${c.site}/api/subscribe?t=${token}>` } : undefined);
 
 // Called by the scheduler. Sends new-article emails and queued newsletters, up to 100 people each time.
