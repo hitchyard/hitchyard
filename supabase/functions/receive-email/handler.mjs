@@ -43,7 +43,7 @@ export async function handle(req, env, send = fetch) {
   const event = JSON.parse(body);
   if (event.type !== 'email.received') return new Response('Ignored');
   const data = event.data ?? {};
-  const to = codes(data, env.INTAKE_DOMAIN || 'hitchyard.com');
+  const to = codes(data, env.INTAKE_DOMAIN || 'in.hitchyard.com');
   if (!to.length) return new Response('No team');
 
   const rpc = async (fn, args) => {
