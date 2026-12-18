@@ -32,12 +32,11 @@ export async function unsubscribe(request, env, send = fetch) {
   return page('Unsubscribe', `<form method="post"><input type="hidden" name="t" value="${t}"><p>Stop emails from The Broker Ops Desk?</p><button>Unsubscribe</button></form>`);
 }
 
-const TAGLINE = 'Industry insight. Operational intelligence. Better relationships.';
 const PHONE = '385-202-6149';
 const footer = (c, address, token) => {
   const lines = String(address || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
   const body = [lines[0], c.phone || PHONE, ...lines.slice(1)].filter(Boolean).join('\n');
-  return `\n\nThe Broker Ops Desk\n${TAGLINE}\n${body}\n` +
+  return `\n\nThe Broker Ops Desk\n${body}\n` +
     (token ? `Unsubscribe: ${c.site}/api/subscribe?t=${token}\n` : '(Test copy: real emails include an unsubscribe link.)\n');
 };
 const headersFor = (c, token) => (token ? { 'List-Unsubscribe': `<${c.site}/api/subscribe?t=${token}>` } : undefined);
