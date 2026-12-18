@@ -87,6 +87,6 @@ export async function handle(request, env, send = fetch) {
     const ld = `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', headline: a.title, description: a.summary, datePublished: a.published_at,
       mainEntityOfPage: `${SITE}/blog/${a.slug}`, publisher: { '@type': 'Organization', name: 'Hitchyard', url: SITE } }).replace(/</g, '\\u003c')}</script>`;
     return html(page({ title: `${a.title} | Hitchyard`, description: a.summary || a.title, path: `/blog/${a.slug}`, extra: ld,
-      body: `<article><h1>${esc(a.title)}</h1><p class="muted">${day(a.published_at)} · The Broker Ops Desk, by Hitchyard</p>${render(a.body)}</article>${cta}` }));
+      body: `<article><h1>${esc(a.title)}</h1><p class="muted">${day(a.published_at)} · The Broker Ops Desk</p>${render(a.body)}</article>${cta}` }));
   } catch (e) { console.error(e.message); return html(page({ title: 'Hitchyard', description: 'Please try again.', path: '/blog', body: '<div class="hero"><h1>Please try again</h1></div>' }), 500); }
 }

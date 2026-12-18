@@ -55,7 +55,7 @@ export async function apply(request, env, send = fetch) {
     const name = s(b.name).trim(), email = s(b.email).trim().toLowerCase();
     const out = await mail(c, send, [
       { to: [email], subject: 'You applied to The Broker Ops Desk',
-        text: `Hi ${first(name)},\n\nThanks for applying to The Broker Ops Desk, a free peer group for independent freight brokers.\n\nWe review each application personally. We will email you the details of the next Freight Ops Roundtable, a monthly 45-minute conversation about one real operational problem at a time.\n\nYou said your biggest problem is: ${s(b.challenge)}. If you want to add anything, just reply to this email.\n\nThe Broker Ops Desk, by Hitchyard\nhttps://hitchyard.com/\n` },
+        text: `Hi ${first(name)},\n\nThanks for applying to The Broker Ops Desk, a free peer group for independent freight brokers.\n\nWe review each application personally. We will email you the details of the next Freight Ops Roundtable, a monthly 45-minute conversation about one real operational problem at a time.\n\nYou said your biggest problem is: ${s(b.challenge)}. If you want to add anything, just reply to this email.\n\nThe Broker Ops Desk\nhttps://hitchyard.com/\n` },
       { to: [c.admin], subject: `New Ops Desk application: ${s(b.company).slice(0, 80)}`,
         text: `${name}, ${s(b.role)} at ${s(b.company)}\n${email}\nBiggest problem: ${s(b.challenge)}\n${s(b.details) ? `Details: ${s(b.details)}\n` : ''}\nSet their stage in the Sign-ups panel at https://hitchyard.com/pilot\n` },
     ]).catch((e) => ({ error: e.message }));
@@ -83,7 +83,7 @@ export async function invite(request, env, send = fetch) {
   if (!people.length) return json({ message: 'Nobody matches that choice.' }, 400);
   const out = await mail(c, send, people.map((a) => ({
     to: [a.email], subject,
-    text: `Hi ${first(a.name)},\n\n${message}\n\nThe Broker Ops Desk, by Hitchyard\nReply to this email if you would like to stop getting roundtable invitations.\n`,
+    text: `Hi ${first(a.name)},\n\n${message}\n\nThe Broker Ops Desk\nReply to this email if you would like to stop getting roundtable invitations.\n`,
   })));
   return json({ sent: out.sent, error: out.error }, out.error && !out.sent ? 502 : 200);
 }
