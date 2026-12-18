@@ -36,9 +36,8 @@ const TAGLINE = 'Industry insight. Operational intelligence. Better relationship
 const PHONE = '385-202-6149';
 const footer = (c, address, token) => {
   const lines = String(address || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-  const first = [lines[0], c.phone || PHONE].filter(Boolean).join(' · ');
-  const rest = lines.slice(1).join(', ');
-  return `\n\nThe Broker Ops Desk\n${TAGLINE}\n\n${first}\n${rest ? `${rest}\n` : ''}\n` +
+  const body = [lines[0], c.phone || PHONE, ...lines.slice(1)].filter(Boolean).join('\n');
+  return `\n\nThe Broker Ops Desk\n${TAGLINE}\n${body}\n` +
     (token ? `Unsubscribe: ${c.site}/api/subscribe?t=${token}\n` : '(Test copy: real emails include an unsubscribe link.)\n');
 };
 const headersFor = (c, token) => (token ? { 'List-Unsubscribe': `<${c.site}/api/subscribe?t=${token}>` } : undefined);
