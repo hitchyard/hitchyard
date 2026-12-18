@@ -1,5 +1,6 @@
 // New-article emails and newsletters to people who opted in themselves, plus the subscribe and unsubscribe pages.
 // Rules live in supabase/migrations/20270103_hitchyard_newsletter.sql. Nothing is sent without the switch on and a mailing address.
+import { htmlEmail } from './_emailhtml.mjs';
 import { settings, rpc, mail, first } from './_roundtable.mjs';
 const json = (body, status = 200) => Response.json(body, { status });
 const clean = (v, n) => String(v ?? '').trim().slice(0, n);
@@ -48,17 +49,20 @@ export async function sendMailings(c, send = fetch) {
   if (d.status !== 'ok') return { ...out, status: d.status };
   for (const a of d.items || []) {
     const ok = await mail(c, send, a.subscribers.map((s) => ({ to: [s.email], subject: a.title, headers: headersFor(c, s.token),
-      text: `Hi ${first(s.name || 'there')},\n\n${a.summary ? `${a.summary}\n\n` : ''}Read it: ${c.site}/blog/${a.slug}\n\nThe next Freight Ops Roundtable is free: ${c.site}/roundtable?ref=email${footer(c, d.address, s.token)}` })));
+      text: `Hi ${first(s.name || 'there')},\n\n${a.summary ? `${a.summary}\n\n` : ''}Read it: ${c.site}/blog/${a.slug}\n\nThe next Freight Ops Roundtable is free: ${c.site}/roundtable?ref=email${footer(c, d.address, s.token)}`,
+      html: htmlEmail({ body: `Hi ${first(s.name || 'there')},\n\n${a.summary ? `${a.summary}\n\n` : ''}Read it: ${c.site}/blog/${a.slug}\n\nThe next Freight Ops Roundtable is free: ${c.site}/roundtable?ref=email`, address: d.address, unsubscribe: `${c.site}/api/subscribe?t=${s.token}` }) })));
     if (ok) { await rpc(c, send, 'hy_digest_mark', { p_article: a.id, p_ids: a.subscribers.map((s) => s.id) }, true); out.articles += a.subscribers.length; }
   }
   const n = await rpc(c, send, 'hy_newsletter_due', {}, true);
   if (n.status !== 'ok' || !n.newsletter) return out;
   if (n.test) {
-    const sent = await mail(c, send, [{ to: [c.admin], subject: `[Test] ${n.newsletter.subject}`, text: `${n.newsletter.body}${footer(c, n.address, null)}` }]);
+    const sent = await mail(c, send, [{ to: [c.admin], subject: `[Test] ${n.newsletter.subject}`, text: `${n.newsletter.body}${footer(c, n.address, null)}`,
+      html: htmlEmail({ body: n.newsletter.body, address: n.address, unsubscribe: null }) }]);
     return { ...out, test: true, testSent: sent };
   }
   const ok = await mail(c, send, n.subscribers.map((s) => ({ to: [s.email], subject: n.newsletter.subject, headers: headersFor(c, s.token),
-    text: `Hi ${first(s.name || 'there')},\n\n${n.newsletter.body}${footer(c, n.address, s.token)}` })));
+    text: `Hi ${first(s.name || 'there')},\n\n${n.newsletter.body}${footer(c, n.address, s.token)}`,
+    html: htmlEmail({ body: `Hi ${first(s.name || 'there')},\n\n${n.newsletter.body}`, address: n.address, unsubscribe: `${c.site}/api/subscribe?t=${s.token}` }) })));
   if (ok) { await rpc(c, send, 'hy_newsletter_mark', { p_id: n.newsletter.id, p_ids: n.subscribers.map((s) => s.id) }, true); out.newsletter = n.subscribers.length; }
   return out;
 }
