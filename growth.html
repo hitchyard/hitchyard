@@ -97,8 +97,9 @@
 
     <section class="panel" id="channels-panel" hidden>
       <h2>Six ways to reach people</h2>
-      <p class="muted">Every channel feeds the same list: direct contact, networking and referrals, public speaking, writing and publicity, promotional events, and advertising. Each opportunity has its own link, so sign-ups are counted for the channel that brought them. Nothing is contacted automatically.</p>
+      <p class="muted">Every channel feeds the same list: direct contact, networking and referrals, public speaking, writing and publicity, promotional events, and advertising. Each opportunity has its own link, so sign-ups are counted for the channel that brought them. Opportunities with an email address get a short one-to-one pitch on their own once the pitch emails switch is on, and one follow-up a week later.</p>
       <div id="strategy-report"></div>
+      <div id="referrals"></div>
       <div class="form" id="channel-filter">
         <label>Show <select id="channel-strategy"></select></label>
       </div>
@@ -106,6 +107,7 @@
       <form id="new-channel" class="form">
         <label>Name <input name="name" required maxlength="120"></label>
         <label>Organization or host <input name="organization" maxlength="120"></label>
+        <label>Email for the pitch <input name="email" type="email" maxlength="120"></label>
         <label>Link to their page <input name="url" maxlength="300"></label>
         <label>Next step <input name="next_action" maxlength="300"></label>
         <label>Follow up on <input name="follow_up" type="date"></label>

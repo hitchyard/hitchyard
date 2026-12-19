@@ -36,6 +36,7 @@ const page = ({ title, description, path, body, extra = '' }) => `<!doctype html
 <meta property="og:url" content="${SITE}${path}">
 <meta property="og:image" content="${SITE}/assets/og.png">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="The Broker Ops Desk" href="/blog/feed.xml">
 <meta name="theme-color" content="#253746">
 ${extra}
 <link rel="stylesheet" href="/css/styles.css">
@@ -66,9 +67,35 @@ const day = (iso) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric'
 const sub = `<form id="subscribe" class="panel signup-card"><h2>Get new articles by email</h2><p class="muted">One short email when we publish. Unsubscribe any time.</p><label>Email <input name="email" type="email" required maxlength="120" autocomplete="email"></label><label class="trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label><button>Subscribe</button><p id="subscribe-note" role="status"></p></form>`;
 const cta = sub + `<div class="panel signup-card"><h2>Join the Freight Ops Roundtable</h2><p>A free monthly 45-minute conversation for independent freight brokers about one real operational problem at a time.</p><p><a class="cta" href="/roundtable?ref=blog">Save my seat</a></p></div>`;
 
+// RSS feed of published articles (summaries only), so readers, aggregators and newsletters can pick up new posts by themselves.
+export const feed = (list) => `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
+<title>The Broker Ops Desk</title><link>${SITE}/blog</link><description>Practical fixes for independent freight brokers.</description><language>en-us</language>
+<atom:link href="${SITE}/blog/feed.xml" rel="self" type="application/rss+xml"/>
+${list.map((a) => `<item><title>${esc(a.title)}</title><link>${SITE}/blog/${esc(a.slug)}</link><guid isPermaLink="true">${SITE}/blog/${esc(a.slug)}</guid><pubDate>${new Date(a.published_at).toUTCString()}</pubDate><description>${esc(a.summary)}</description></item>`).join('\n')}
+</channel></rss>
+`;
+
+// Calendar file for the next roundtable (no join link: that is sent to people who register). Calendars and event listings can subscribe to it.
+export function calendar(next) {
+  const stamp = (d) => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Hitchyard//The Broker Ops Desk//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Freight Ops Roundtable'];
+  if (next?.starts_at) {
+    const start = new Date(next.starts_at);
+    lines.push('BEGIN:VEVENT', `UID:roundtable-${stamp(start)}@hitchyard.com`, `DTSTAMP:${stamp(Date.now())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(start.getTime() + 45 * 60000)}`,
+      `SUMMARY:${String(next.title || 'Freight Ops Roundtable').replace(/[,;\\]/g, ' ')}`,
+      'DESCRIPTION:A free 45-minute conversation for independent freight brokers about one real operational problem. Register at ' + SITE + '/roundtable',
+      `URL:${SITE}/roundtable`, 'LOCATION:Online (the join link is emailed when you register)', 'END:VEVENT');
+  }
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n') + '\r\n';
+}
+
 export async function handle(request, env, send = fetch) {
   const u = new URL(request.url), slug = u.searchParams.get('slug') || '';
   try {
+    if (u.searchParams.has('feed')) return new Response(feed(await rpc(env, send, 'hy_public_articles')), { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, s-maxage=600' } });
+    if (u.searchParams.has('ics')) return new Response(calendar(await rpc(env, send, 'hy_next_roundtable')), { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="freight-ops-roundtable.ics"', 'Cache-Control': 'public, s-maxage=300' } });
     if (u.searchParams.has('sitemap')) {
       const list = await rpc(env, send, 'hy_public_articles');
       const urls = [`${SITE}/blog`, ...list.map((a) => `${SITE}/blog/${a.slug}`)];

@@ -41,6 +41,12 @@ growth method and are implemented (interviews, test interest, qualified testing 
 
 **Recorded calls arrive by themselves:** Circleback (free plan, its bot joins the Google Meet call) sends the transcript to `https://hitchyard.com/api/receive-email?from=circleback` when a call is ready (handled in `api/_circleback.mjs`, no extra function). The signature is checked with `CIRCLEBACK_SIGNING_SECRET`, the transcript is saved privately (`hy_transcript_ingest`), repeats are ignored, and it is linked to the roundtable held that day. It then appears under Call transcripts on `/growth`. Circleback's documented payload is used (id, name, createdAt, transcript segments); it has not been tried with a real call yet. A Fathom receiver (`?from=fathom`, `FATHOM_WEBHOOK_SECRET`) is also in place but unused, because Fathom's cloud recording needed a work account.
 
+**Outreach that runs by itself:** `/api/roundtable-mail` (every 15 minutes) also sends pitch emails and pings search engines (`api/_outreach.mjs`, rules in migration 20270107).
+- Pitch emails: every item in the six-ways list with an email address gets one short one-to-one pitch (wording in `hy_pitch_text`, shown on `/growth`), plain text with the mailing address and a "reply no" line, weekdays 8 a.m. to 4 p.m. Mountain, 3 a day at most, then one follow-up a week later. Marking an item declined, parked or done stops it. Off until the "Pitch emails" switch on `/growth` is turned on, and it needs the mailing address.
+- Referral links: everyone who registers for a roundtable gets a personal link (`/roundtable?ref=r-xxxxxxxx`) on the thank-you card and in the confirmation, reminder and thank-you emails. Sign-ups through it are credited to them and counted under Networking.
+- Public roundtable: the page publishes Event data for search engines, an "Add to calendar" file (`/roundtable.ics`, also subscribable by event calendars) and an RSS feed of the blog (`/blog/feed.xml`).
+- Search pings: each new article is announced once to search engines that support IndexNow (key file `<key>.txt` at the site root).
+
 **Not automated:** turning a transcript into queue entries and an article draft. That is done on request in a Claude chat (no paid AI key, nothing goes live without approval). A self-hosted Dify/Groq step was not built because no such service is connected.
 
 **Remaining work:** LinkedIn app approval (posts go out by copy and paste until then); Resend sending-domain verification for emails;
