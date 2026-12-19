@@ -11,7 +11,7 @@ const CATEGORIES = { education: 'Freight education', operations: 'Operational ch
   announcement: 'Announcement', poll: 'Question or poll', product: 'Hitchyard insight', invitation: 'Roundtable invitation' };
 const STATUSES = { identified: 'Identified', invited: 'Invited', interested: 'Interested', applied: 'Applied', member: 'Member', not_interested: 'Not interested' };
 const POST_STATUS = { draft: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected', publishing: 'Publishing', published: 'Published', failed: 'Failed' };
-let data, discovery, dash, rounds, articles, automation, topics, weekly, plan, transcripts, newsletters, channels, strategyReport, strategyPick = 'speaking', histories = {};
+let data, discovery, dash, rounds, articles, automation, topics, weekly, plan, transcripts, newsletters, channels, strategyReport, referrals, strategyPick = 'speaking', histories = {};
 const PROBLEMS = { carrier_fall_offs: 'Carrier fall-offs', detention_disputes: 'Detention disputes', missing_paperwork: 'Missing paperwork', missed_pickups: 'Missed pickups', shipment_delays: 'Shipment delays', exception_communication: 'Exception communication and follow-up', other: 'Other' };
 const INTEREST = { unknown: 'Not discussed', yes: 'Would test', maybe: 'Maybe', no: 'No' };
 
@@ -62,7 +62,7 @@ async function load() {
   try { topics = await rpc('hy_topics_list'); weekly = await rpc('hy_weekly'); plan = await rpc('hy_plan'); } catch { topics = null; weekly = null; plan = null; }
   try { transcripts = await rpc('hy_transcripts_list'); } catch { transcripts = null; }
   try { newsletters = await rpc('hy_newsletters_list'); } catch { newsletters = null; }
-  try { channels = await rpc('hy_channels_list'); strategyReport = await rpc('hy_strategy_report'); } catch { channels = null; strategyReport = null; }
+  try { channels = await rpc('hy_channels_list'); strategyReport = await rpc('hy_strategy_report'); referrals = await rpc('hy_referrals'); } catch { channels = null; strategyReport = null; referrals = null; }
   stats(); due(); calendar(); linkedin(); posts(); prospects(); interviews(); roundtables(); articleList(); switches(); weeklyList(); topicList(); transcriptList(); shareLinks(); newsletterList(); channelList();
 }
 
@@ -393,7 +393,7 @@ $('new-article').onsubmit = (e) => { e.preventDefault(); const f = e.target; act
 $('approve-all').onclick = act(async () => { const n = await rpc('hy_approve_all'); say(n ? `Approved and scheduled ${n} post${n === 1 ? '' : 's'}. They publish on their own.` : 'No drafts to approve.'); });
 
 // ---- automatic email switches ----
-const SWITCHES = { newsletter: 'New-article emails and newsletters to subscribers', confirmation: 'Registration confirmation email', reminder: 'Reminder the day before the roundtable', followup: 'Thank-you and feedback email after the meeting', digest: 'Daily email to me with follow-ups that are due' };
+const SWITCHES = { pitches: 'Pitch emails to opportunities that have an email address (one to one, weekdays, 3 a day, one follow-up)', newsletter: 'New-article emails and newsletters to subscribers', confirmation: 'Registration confirmation email', reminder: 'Reminder the day before the roundtable', followup: 'Thank-you and feedback email after the meeting', digest: 'Daily email to me with follow-ups that are due' };
 function switches() {
   $('automation-panel').hidden = !automation;
   if (!automation) return;
@@ -524,6 +524,8 @@ function channelList() {
     el('strong', { textContent: STRATEGIES[r.strategy] }),
     el('span', { className: 'muted', textContent: ` · ${r.items} listed, ${r.moving} moving, ${r.done} booked or done, ${r.due} due, ${money(r.cost)} spent, ${r.signups} ${r.signups === 1 ? 'sign-up' : 'sign-ups'}` }),
     el('button', { type: 'button', className: 'quiet', onclick: () => { strategyPick = r.strategy; channelList(); } }, 'Open'))));
+  $('referrals').replaceChildren(...(referrals?.length ? [el('p', { className: 'muted', textContent: 'People who brought others in through their personal link:' }),
+    ...referrals.map((r) => el('div', { className: 'row' }, el('strong', { textContent: r.name }), el('span', { className: 'muted', textContent: ` · ${r.signups} ${r.signups === 1 ? 'sign-up' : 'sign-ups'}` })))] : []));
   const pick = $('channel-strategy');
   pick.replaceChildren(...Object.entries(STRATEGIES).map(([k, v]) => el('option', { value: k, selected: k === strategyPick }, v)));
   pick.onchange = () => { strategyPick = pick.value; channelList(); };
@@ -532,7 +534,7 @@ function channelList() {
   form.onsubmit = act(async (e) => {
     e.preventDefault();
     const f = new FormData(form);
-    await rpc('hy_channel_save', { p: { strategy: strategyPick, ...Object.fromEntries(['name', 'organization', 'url', 'next_action', 'follow_up'].map((k) => [k, f.get(k)])) } });
+    await rpc('hy_channel_save', { p: { strategy: strategyPick, ...Object.fromEntries(['name', 'organization', 'email', 'url', 'next_action', 'follow_up'].map((k) => [k, f.get(k)])) } });
     form.reset();
   });
   $('channels').replaceChildren(...channels.filter((c) => c.strategy === strategyPick).map((c) => {
@@ -540,7 +542,7 @@ function channelList() {
     const link = `https://hitchyard.com/roundtable?ref=${c.ref}`;
     const copy = el('button', { type: 'button', className: 'quiet', onclick: async () => { try { await navigator.clipboard.writeText(link); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select and copy'; } } }, 'Copy link');
     const f = el('form', { className: 'form' },
-      text('name', 'Name', 120), text('organization', 'Organization or host', 120), text('contact', 'Contact', 160), text('url', 'Link to their page'),
+      text('name', 'Name', 120), text('organization', 'Organization or host', 120), text('contact', 'Contact', 160), text('email', 'Email for the pitch', 120), text('url', 'Link to their page'),
       el('label', {}, 'Status ', el('select', { name: 'status' }, ...Object.entries(CH_STATUS).map(([k, v]) => el('option', { value: k, selected: k === c.status }, v)))),
       el('label', {}, 'Cost ', el('input', { name: 'cost', type: 'number', min: '0', step: '0.01', value: c.cost })),
       text('next_action', 'Next step'),
@@ -553,11 +555,16 @@ function channelList() {
       e.preventDefault();
       await rpc('hy_channel_save', { p: { id: c.id, ...Object.fromEntries(new FormData(f)) } });
     });
+    const sent = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const pitch = !c.pitch ? '' : el('details', {}, el('summary', {}, c.pitch_sent_at
+        ? `Pitch sent ${sent(c.pitch_sent_at)}${c.pitch_followup_at ? `, follow-up ${sent(c.pitch_followup_at)}` : ''}`
+        : c.email ? 'Pitch ready: it goes out on its own once pitch emails are on' : 'Pitch ready: add an email address to send it'),
+      el('p', { className: 'muted', textContent: `Subject: ${c.pitch.subject}` }), el('pre', { textContent: c.pitch.body }));
     const when_ = c.event_date ? `, ${c.event_date}` : '';
     return el('details', {}, el('summary', {}, `${c.name} (${CH_STATUS[c.status]}${when_}${c.follow_up ? `, follow up ${c.follow_up}` : ''}, ${c.signups} ${c.signups === 1 ? 'sign-up' : 'sign-ups'})`),
       c.source === 'research' ? el('p', { className: 'muted', textContent: 'From public research. Check the details before relying on them.' }) : '',
       c.url ? el('p', {}, el('a', { href: c.url, target: '_blank', rel: 'noopener noreferrer', textContent: c.url })) : '',
-      el('p', { className: 'muted', textContent: `Tracking link: ${link}` }), copy, f);
+      el('p', { className: 'muted', textContent: `Tracking link: ${link}` }), copy, pitch, f);
   }));
 }
 

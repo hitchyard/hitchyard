@@ -70,6 +70,14 @@
   ],
   "rewrites": [
     {
+      "source": "/blog/feed.xml",
+      "destination": "/api/blog?feed=1"
+    },
+    {
+      "source": "/roundtable.ics",
+      "destination": "/api/blog?ics=1"
+    },
+    {
       "source": "/blog",
       "destination": "/api/blog"
     },
