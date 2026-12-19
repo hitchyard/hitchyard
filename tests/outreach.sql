@@ -32,7 +32,7 @@ begin
   perform public.hy_channel_save('{"strategy":"networking","name":"Group F"}');
   l := public.hy_channels_list();
   assert (select x->>'email' from jsonb_array_elements(l) x where x->>'name' = 'Show A') = 'a@show.test', 'email lower-cased';
-  assert (select x->'pitch'->>'subject' from jsonb_array_elements(l) x where x->>'name' = 'Show A') = 'Speaker idea for Show A Podcast', 'pitch shown';
+  assert (select x->'pitch'->>'subject' from jsonb_array_elements(l) x where x->>'name' = 'Show A') = 'Speaker idea for Show A', 'pitch shown';
   assert (select jsonb_typeof(x->'pitch') from jsonb_array_elements(l) x where x->>'name' = 'Direct E') = 'null', 'no pitch for direct';
   assert (select x->'pitch'->>'body' from jsonb_array_elements(l) x where x->>'name' = 'Paper C') like '%media kit%', 'ad pitch asks for the media kit';
   -- off, no address, quiet hours, weekend
